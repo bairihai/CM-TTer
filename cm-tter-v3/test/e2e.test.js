@@ -1,0 +1,350 @@
+/**
+ * CM-TTer v3 端到端全链路自动化测试
+ * 覆盖：源码精灵全套私服玩法 + 通天塔私服与本地 Python 沙箱判题 + 品牌切换与隐私防泄漏断言
+ */
+
+const assert = require('assert');
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const SERVER_DIR = path.join(__dirname, '..', 'server');
+const SAVE_TRAINER = path.join(SERVER_DIR, 'save.json');
+const SAVE_TOB = path.join(SERVER_DIR, 'save-tob.json');
+const BRANDS_PATH = path.join(SERVER_DIR, 'brands.json');
+
+// 备份本地已有存档与品牌设置，测试结束后还原
+const backupFiles = [SAVE_TRAINER, SAVE_TOB, BRANDS_PATH].map(p => ({
+  path: p,
+  existed: fs.existsSync(p),
+  content: fs.existsSync(p) ? fs.readFileSync(p) : null,
+}));
+
+function restoreBackups() {
+  for (const b of backupFiles) {
+    if (b.existed) fs.writeFileSync(b.path, b.content);
+    else if (fs.existsSync(b.path)) fs.unlinkSync(b.path);
+  }
+}
+
+// 启动前确保从干净默认状态测试
+if (fs.existsSync(SAVE_TRAINER)) fs.unlinkSync(SAVE_TRAINER);
+if (fs.existsSync(SAVE_TOB)) fs.unlinkSync(SAVE_TOB);
+
+const { createServer } = require('../server');
+
+let baseUrl = '';
+let passed = 0;
+
+function req(method, urlPath, body) {
+  return new Promise((resolve, reject) => {
+    const payload = body !== undefined ? Buffer.from(JSON.stringify(body), 'utf8') : null;
+    const u = new URL(baseUrl + urlPath);
+    const r = http.request({
+      hostname: u.hostname,
+      port: u.port,
+      path: u.pathname + u.search,
+      method,
+      headers: payload ? {
+        'Content-Type': 'application/json',
+        'Content-Length': payload.length,
+      } : {},
+    }, (res) => {
+      const chunks = [];
+      res.on('data', c => chunks.push(c));
+      res.on('end', () => {
+        const text = Buffer.concat(chunks).toString('utf8');
+        let json = null;
+        try { json = JSON.parse(text); } catch (e) {}
+        resolve({ status: res.statusCode, text, json });
+      });
+    });
+    r.on('error', reject);
+    if (payload) r.write(payload);
+    r.end();
+  });
+}
+
+function pUrl(origUrl) {
+  return '/p/' + encodeURIComponent(origUrl);
+}
+
+async function test(name, fn) {
+  await fn();
+  passed++;
+  console.log(`  ✓ ${name}`);
+}
+
+async function run() {
+  const server = createServer();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const addr = server.address();
+  baseUrl = `http://127.0.0.1:${addr.port}`;
+  console.log(`[e2e] local server started at ${baseUrl}`);
+
+  try {
+    // 保证初始为 trainer 品牌
+    await req('POST', '/__set_brand', { brand: 'trainer' });
+    await req('POST', '/api/gm/reset', {});
+
+    console.log('\n[1/2] 源码精灵 (trainer) 全玩法链路测试');
+
+    await test('面板与基础状态接口', async () => {
+      const s = await req('GET', '/__status');
+      assert.strictEqual(s.status, 200);
+      assert.ok(s.json && typeof s.json === 'object');
+      const p = await req('GET', '/__panel');
+      assert.strictEqual(p.status, 200);
+      assert.ok(p.text.includes('btn-gm-adv-finish'));
+    });
+
+    await test('用户信息、红点、背包、精灵列表', async () => {
+      const info = await req('GET', pUrl('https://api.codemao.cn/trainer/user/get_info'));
+      assert.strictEqual(info.status, 200);
+      assert.strictEqual(info.json.user_id, 1000001);
+      assert.strictEqual(info.json.lock_flag, false);
+      const rp = await req('GET', pUrl('https://api.codemao.cn/trainer/user/redpoint'));
+      assert.strictEqual(rp.json.mail, true);
+      assert.strictEqual(rp.json.sign, true);
+    });
+
+    await test('精灵互动喂食加经验与官方表升级', async () => {
+      const before = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/elfs'))).json.find(e => e.elf_id === 1021);
+      const r = await req('POST', pUrl('https://api.codemao.cn/trainer/interact'), { elf_id: 1021 });
+      assert.strictEqual(r.status, 200);
+      assert.ok(r.json.exp > 0);
+      assert.ok(r.json.elf_level_up.current_exp > before.exp);
+      assert.ok(r.json.elf_level_up.level >= before.level);
+    });
+
+    await test('精灵进化进阶 /trainer/user/advanced_elf', async () => {
+      const r = await req('POST', pUrl('https://api.codemao.cn/trainer/user/advanced_elf'), { elf_id: 1021 });
+      assert.strictEqual(r.status, 200);
+      assert.strictEqual(r.json.elf_id, 1022);
+      const elfs = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/elfs'))).json;
+      assert.ok(elfs.some(e => e.elf_id === 1022));
+    });
+
+    await test('更换首页展示精灵、陪答精灵、头像与皮肤', async () => {
+      const r1 = await req('POST', pUrl('https://api.codemao.cn/trainer/user/set_homepage_elfs'), { elf_ids: [1012, 1152, 1162] });
+      assert.strictEqual(r1.json.length, 3);
+      const r2 = await req('POST', pUrl('https://api.codemao.cn/trainer/user/answer_elf'), { elf_id: 1152 });
+      assert.strictEqual(r2.json, 1);
+      const av = await req('GET', pUrl('https://api.codemao.cn/trainer/user/avatars'));
+      assert.ok(Array.isArray(av.json.had_avatars) && av.json.had_avatars.length > 0);
+      const r3 = await req('POST', pUrl('https://api.codemao.cn/trainer/user/avatar'), { id: 111012 });
+      assert.strictEqual(r3.json, 1);
+      const info = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/get_info'))).json;
+      assert.strictEqual(info.icon, 111012);
+      assert.strictEqual(info.answer_elf, 1152);
+    });
+
+    await test('探险完整闭环：派发 → GM秒完 → 领取结算(经验+奖励+推进) → 取消+清疲劳', async () => {
+      const gold0 = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/get_info'))).json.gold;
+      const d = await req('POST', pUrl('https://api.codemao.cn/trainer/adventure/do_adventure'), { elf_ids: [1152], checkpoint_id: 10101 });
+      assert.strictEqual(d.json, 1);
+      const fn = await req('POST', '/api/gm/adventure_finish_now', {});
+      assert.strictEqual(fn.json.finished, 1);
+      const aw = await req('POST', pUrl('https://api.codemao.cn/trainer/adventure/get_awards'), { checkpoint_id: 10101 });
+      assert.ok(aw.json.award_exp > 0);
+      assert.ok(aw.json.levelup_elfs.length === 1);
+      assert.ok(aw.json.awards.length > 0);
+      const gold1 = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/get_info'))).json.gold;
+      assert.ok(gold1 > gold0);
+
+      // 测试取消与清疲劳
+      await req('POST', pUrl('https://api.codemao.cn/trainer/adventure/do_adventure'), { elf_ids: [1152], checkpoint_id: 10102 });
+      const c = await req('POST', pUrl('https://api.codemao.cn/trainer/adventure/cancel'), { checkpoint_id: 10102 });
+      assert.strictEqual(c.json.level_adventure_elfs.length, 1);
+      const rf = await req('POST', pUrl('https://api.codemao.cn/trainer/adventure/reset_fatigue'), { elf_id: 1152 });
+      assert.strictEqual(typeof rf.json.gold, 'number');
+    });
+
+    await test('源码蛋培养器完整闭环：放蛋 → 加速 → GM秒孵 → 概率池开蛋入图鉴', async () => {
+      const r1 = await req('POST', pUrl('https://api.codemao.cn/trainer/incubated/do'), { egg_id: 202 });
+      assert.ok(r1.json.remain_seconds > 0);
+      const r2 = await req('POST', pUrl('https://api.codemao.cn/trainer/incubated/accelerate'), {});
+      assert.ok(r2.json.remain_seconds < r1.json.remain_seconds);
+      await req('POST', '/api/gm/egg_finish_now', {});
+      const r3 = await req('POST', pUrl('https://api.codemao.cn/trainer/incubated/open'), { egg_id: 202 });
+      assert.strictEqual(r3.json.reward_elfs.length, 1);
+      assert.ok(r3.json.rewards.length >= 1);
+      const hatchedId = r3.json.reward_elfs[0].elf_id;
+      const shows = (await req('GET', pUrl('https://api.codemao.cn/trainer/handbook/elf/shows'))).json;
+      assert.strictEqual(shows[String(hatchedId)], hatchedId);
+    });
+
+    await test('家具系统：列表 / 用图纸 / 合成 / 摆放 / GM全解锁', async () => {
+      const fl = await req('GET', pUrl('https://api.codemao.cn/trainer/furniture'));
+      assert.strictEqual(fl.json.length, 40);
+      await req('POST', pUrl('https://api.codemao.cn/trainer/furniture/drawing/use'), { id: 7021 });
+      await req('POST', pUrl('https://api.codemao.cn/trainer/furniture/compose'), { id: 7021 });
+      await req('POST', pUrl('https://api.codemao.cn/trainer/furniture/choose'), { old_id: 7011, new_id: 7021 });
+      const fsRes = (await req('GET', pUrl('https://api.codemao.cn/trainer/furniture/shows'))).json;
+      assert.ok(fsRes.all_had_furniture.includes(7021));
+      assert.ok(fsRes.shows_furniture.includes(7021));
+      const allF = await req('POST', '/api/gm/unlock_all_furniture', {});
+      assert.strictEqual(allF.json.count, 40);
+    });
+
+    await test('商店系统：拉取货架 / 解锁货架 / 购买扣金币并入包', async () => {
+      const st = await req('GET', pUrl('https://api.codemao.cn/trainer/store/items'));
+      assert.ok(st.json.item_store.shelves.length >= 6);
+      const u = await req('POST', pUrl('https://api.codemao.cn/trainer/store/1007/unlock'), {});
+      assert.strictEqual(u.json, 1);
+      const b = await req('POST', pUrl('https://api.codemao.cn/trainer/store/1001/shopping'), {});
+      assert.strictEqual(b.json.prop_id, 5102);
+    });
+
+    await test('每日答题：抽题 → 提交正确答案加经验 → 领取奖励入包', async () => {
+      const qBank = JSON.parse(fs.readFileSync(path.join(SERVER_DIR, 'rules', 'question-bank.json'), 'utf8'));
+      const ansMap = new Map(qBank.questions.map(q => [q.id, q.correct_submit_id]));
+      assert.ok(qBank.questions.length >= 20);
+      const day = await req('GET', pUrl('https://api.codemao.cn/trainer/answer/day?answer_type=1'));
+      assert.strictEqual(day.json.questions.length, 5);
+      // 下发题目不得泄露答案
+      assert.strictEqual(day.json.questions[0].correct_submit_id, undefined);
+      const q0 = day.json.questions[0];
+      const sub = await req('POST', pUrl('https://api.codemao.cn/trainer/answer/day'), {
+        question_id: q0.id,
+        choice_answer: [String(ansMap.get(q0.id))],
+      });
+      assert.strictEqual(sub.json.correct, true);
+      assert.ok(sub.json.exp_info && sub.json.exp_info.exp > 0);
+      const rew = await req('POST', pUrl('https://api.codemao.cn/trainer/answer/day/reward'), { answer_type: 1 });
+      assert.ok(Array.isArray(rew.json) && rew.json.length > 0);
+    });
+
+    await test('签到 / 邮件 / 兑换码 / 成语家长锁 / NPC好友家园 / 图鉴情报', async () => {
+      const sr = await req('GET', pUrl('https://api.codemao.cn/trainer/user/sign/week-records'));
+      assert.strictEqual(sr.json.sign_records.length, 7);
+      const sg = await req('POST', pUrl('https://api.codemao.cn/trainer/user/sign'), {});
+      assert.strictEqual(sg.status, 200);
+
+      const mails = (await req('GET', pUrl('https://api.codemao.cn/trainer/mail/info'))).json;
+      assert.ok(mails.length >= 1);
+      const mAct = await req('POST', pUrl(`https://api.codemao.cn/trainer/mail/${mails[0].id}/${mails[0].mail_type}/active`), {});
+      assert.strictEqual(mAct.json, 1);
+      const mDel = await req('DELETE', pUrl('https://api.codemao.cn/trainer/mail/del'));
+      assert.strictEqual(mDel.json, 1);
+
+      const rd1 = await req('POST', pUrl('https://api.codemao.cn/trainer/redeem'), { code: 'CMTTER' });
+      assert.strictEqual(rd1.status, 200);
+      const rd2 = await req('POST', pUrl('https://api.codemao.cn/trainer/redeem'), { code: 'CMTTER' });
+      assert.strictEqual(rd2.status, 400);
+
+      const idm = await req('GET', pUrl('https://api.codemao.cn/trainer/user/idiom'));
+      assert.ok(Array.isArray(idm.json.words));
+
+      const idols = await req('GET', pUrl('https://api.codemao.cn/trainer/friendships/idols'));
+      assert.ok(idols.json.friend_list.length >= 2);
+      const fid = idols.json.friend_list[0].user_id;
+      const home = await req('GET', pUrl(`https://api.codemao.cn/trainer/friendships/home?friend_id=${fid}`));
+      assert.strictEqual(home.json.friend_info.user_id, fid);
+      const st = await req('POST', pUrl('https://api.codemao.cn/trainer/friendships/stroke'), { elf_id: 1012, friend_id: fid });
+      assert.ok(st.json.exp > 0);
+      const acc = await req('POST', pUrl('https://api.codemao.cn/trainer/friendships/accelerate'), { user_id: fid });
+      assert.ok(Array.isArray(acc.json.rewards));
+
+      const intel = await req('GET', pUrl('https://api.codemao.cn/trainer/handbook/elf/1152/intelligence'));
+      assert.strictEqual(intel.json.length, 7);
+      const delIntel = await req('DELETE', pUrl('https://api.codemao.cn/trainer/handbook/elf/1152/1'));
+      assert.strictEqual(delIntel.json, 1);
+
+      const full = await req('POST', '/api/gm/handbook_full', {});
+      assert.strictEqual(full.json.ok, true);
+      assert.ok(full.json.elves >= 100);
+    });
+
+    console.log('\n[2/2] 通天塔 (tob) 私服与本地 Python 沙箱判题测试');
+
+    await test('切换至 tob 品牌并核查脱敏用户信息与改名持久化', async () => {
+      const sw = await req('POST', '/__set_brand', { brand: 'tob' });
+      assert.strictEqual(sw.json.ok, true);
+      await req('POST', '/api/gm/reset', {});
+      const u = (await req('GET', pUrl('https://tob-api.codemao.cn/user/getuserinfo'))).json;
+      assert.strictEqual(u.user_id, 1000001);
+      const tUser = (await req('GET', pUrl('https://api.codemao.cn/tiger/user'))).json;
+      assert.strictEqual(tUser.phone_number, '');
+      const prof = (await req('GET', pUrl('https://api.codemao.cn/tiger/v3/web/accounts/profile'))).json;
+      assert.strictEqual(prof.qq, '');
+
+      await req('POST', pUrl('https://tob-api.codemao.cn/user/updatenick'), { nick: '开源测试员' });
+      const u2 = (await req('GET', pUrl('https://tob-api.codemao.cn/user/getuserinfo'))).json;
+      assert.strictEqual(u2.nick, '开源测试员');
+    });
+
+    await test('通天塔路线、关卡进度与单选/判断/填空/Python操作题真实判题', async () => {
+      const lines = (await req('GET', pUrl('https://tob-api.codemao.cn/explore/getlines'))).json;
+      assert.strictEqual(lines.lines.length, 4);
+      const line0 = (await req('GET', pUrl('https://tob-api.codemao.cn/explore/getlineinfo?map_id=58'))).json;
+      assert.strictEqual(line0.open_level, 1);
+
+      // 抽题
+      const lv = (await req('GET', pUrl('https://tob-api.codemao.cn/explore/getlevelinfo?map_id=58&level=1'))).json;
+      assert.strictEqual(lv.question_list.length, 5);
+
+      // 1) 单选题判分（2093 正确答案 2）
+      const cOk = (await req('POST', pUrl('https://tob-api.codemao.cn/explore/answer_choice_question'), {
+        answer_choice: { question_id: 2093, answer: ['2'] },
+      })).json;
+      assert.strictEqual(cOk.correct, true);
+
+      // 2) 判断题判分（2201 正确答案 2）
+      const yOk = (await req('POST', pUrl('https://tob-api.codemao.cn/explore/answer_yesno_question'), {
+        answer_yesno: { question_id: 2201, answer: '2' },
+      })).json;
+      assert.strictEqual(yOk.correct, true);
+
+      // 3) 填空题判分（2301 正确答案 3）
+      const bOk = (await req('POST', pUrl('https://tob-api.codemao.cn/explore/answer_blank_question'), {
+        answer_blank: { question_id: 2301, answer: ' 3 ' },
+      })).json;
+      assert.strictEqual(bOk.correct, true);
+
+      // 4) Python 操作题真实沙箱判题（2941：1 + n*(n+1)//2）
+      const opBad = (await req('POST', pUrl('https://tob-api.codemao.cn/explore/run_operation_question'), {
+        question_id: 2941,
+        answer: 'print(999)',
+      })).json;
+      assert.strictEqual(opBad.correct, false);
+
+      const opUnsafe = (await req('POST', pUrl('https://tob-api.codemao.cn/explore/run_operation_question'), {
+        question_id: 2941,
+        answer: 'import os\nprint(1)',
+      })).json;
+      assert.strictEqual(opUnsafe.correct, false);
+
+      const opGood = (await req('POST', pUrl('https://tob-api.codemao.cn/explore/answer_operation_question'), {
+        answer_operation: {
+          question_id: 2941,
+          answer: 'x = int(input())\nprint(1 + x * (x + 1) // 2)',
+        },
+      })).json;
+      assert.strictEqual(opGood.correct, true);
+
+      // 5) 结算通关：解锁第 2 关 + 发放宝箱金币
+      const settle = (await req('POST', pUrl('https://tob-api.codemao.cn/explore/request_settle'), {
+        map_id: 58,
+        level: 1,
+      })).json;
+      assert.strictEqual(settle.pass, true);
+      assert.strictEqual(settle.cur_level, 2);
+
+      const line1 = (await req('GET', pUrl('https://tob-api.codemao.cn/explore/getlineinfo?map_id=58'))).json;
+      assert.strictEqual(line1.open_level, 2);
+      assert.strictEqual(line1.level_list[0].chest_info.gain_flag, true);
+    });
+
+    console.log(`\n✅ 全部 ${passed} 组端到端测试通过！`);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    restoreBackups();
+  }
+}
+
+run().catch((err) => {
+  console.error('\n❌ 测试失败:', err);
+  restoreBackups();
+  process.exit(1);
+});

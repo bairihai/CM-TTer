@@ -1,0 +1,332 @@
+{
+  "_comment": "源码精灵离线答题题库（纯本地零外链图，可自由增删题目）。correct_submit_id / analysis 仅供私服判分与解析，下发题目时会自动剔除。",
+  "config": {
+    "questions_per_round": 5,
+    "exp_per_correct": 60,
+    "answer_elf": 1212,
+    "default_ticket": 99,
+    "reward_integral_line": 10
+  },
+  "questions": [
+    {
+      "id": 2093,
+      "name": "自定义函数-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>观察下面的程序运行后输出的结果为多少呢？</p><pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">def work():<br/>&nbsp;&nbsp;&nbsp;&nbsp;return 20<br/>&nbsp;&nbsp;&nbsp;&nbsp;return 50<br/>print(work() + work())</code></pre>",
+      "text_tip": "函数遇到第一个 return 就会立即返回",
+      "video_tip": "",
+      "choices": [
+        { "text": "70", "image": "", "submit_id": 1 },
+        { "text": "40", "image": "", "submit_id": 2 },
+        { "text": "100", "image": "", "submit_id": 3 },
+        { "text": "0", "image": "", "submit_id": 4 }
+      ],
+      "correct_submit_id": 2,
+      "analysis": "<p>B。work() 执行到第一个 return 20 就返回，因此 work() + work() = 40。</p>"
+    },
+    {
+      "id": 3106,
+      "name": "字典删除-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>以下哪种方法，可以只删除字典 devilDic 中的“编程猫”这个键值对呢？</p><pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">devilDic = {'编程猫': '可爱', '源码精灵': '有趣'}</code></pre>",
+      "text_tip": "使用 del 指定键名",
+      "video_tip": "",
+      "choices": [
+        { "text": "del devilDic", "image": "", "submit_id": 1 },
+        { "text": "del devilDic['编程猫']", "image": "", "submit_id": 2 },
+        { "text": "del devilDic['可爱']", "image": "", "submit_id": 3 },
+        { "text": "以上都可以", "image": "", "submit_id": 4 }
+      ],
+      "correct_submit_id": 2,
+      "analysis": "<p>B。使用 del 字典名[键] 可以删除指定键值对，选 B。</p>"
+    },
+    {
+      "id": 18901,
+      "name": "数据可视化-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>关于 Python 的 matplotlib 绘图库，以下说法正确的是？</p>",
+      "text_tip": "回忆 xlim / title / text 等常用函数",
+      "video_tip": "",
+      "choices": [
+        { "text": "matplotlib 中用户无法修改坐标轴的显示范围", "image": "", "submit_id": 1 },
+        { "text": "matplotlib 中用户可以自定义坐标轴的显示范围", "image": "", "submit_id": 2 },
+        { "text": "matplotlib 中不可以添加文字", "image": "", "submit_id": 3 },
+        { "text": "matplotlib 无法修改默认的标注", "image": "", "submit_id": 4 }
+      ],
+      "correct_submit_id": 2,
+      "analysis": "<p>B。matplotlib 支持自定义坐标轴范围、添加文字与标注。</p>"
+    },
+    {
+      "id": 18904,
+      "name": "数据可视化-2",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>关于 matplotlib 的显示模式，以下说法正确的是？</p>",
+      "text_tip": "思考 plt.ion() 与 plt.show() 的区别",
+      "video_tip": "",
+      "choices": [
+        { "text": "默认情况下，matplotlib 是交互模式", "image": "", "submit_id": 1 },
+        { "text": "默认情况下，matplotlib 是阻塞模式", "image": "", "submit_id": 2 },
+        { "text": "交互模式下，需要使用 plt.show() 才能展示图像", "image": "", "submit_id": 3 },
+        { "text": "以上说法都不对", "image": "", "submit_id": 4 }
+      ],
+      "correct_submit_id": 2,
+      "analysis": "<p>B。默认情况下 matplotlib 为阻塞模式，调用 plt.ion() 后可切换至交互模式。</p>"
+    },
+    {
+      "id": 18907,
+      "name": "字符串分割-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>以下代码运行的结果是？</p><pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">a = \"12-231-23\"<br/>print(a.split(\"-\")[2])</code></pre>",
+      "text_tip": "列表下标从 0 开始",
+      "video_tip": "",
+      "choices": [
+        { "text": "12", "image": "", "submit_id": 1 },
+        { "text": "231", "image": "", "submit_id": 2 },
+        { "text": "23", "image": "", "submit_id": 3 },
+        { "text": "以上说法都不对", "image": "", "submit_id": 4 }
+      ],
+      "correct_submit_id": 3,
+      "analysis": "<p>C。split(\"-\") 返回 ['12', '231', '23']，下标 2 对应 '23'。</p>"
+    },
+    {
+      "id": 19001,
+      "name": "列表切片-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>运行下面代码后，输出结果是？</p><pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">nums = [10, 20, 30, 40, 50]<br/>print(nums[1:4])</code></pre>",
+      "text_tip": "切片左闭右开",
+      "video_tip": "",
+      "choices": [
+        { "text": "[10, 20, 30]", "image": "", "submit_id": 1 },
+        { "text": "[20, 30, 40]", "image": "", "submit_id": 2 },
+        { "text": "[20, 30, 40, 50]", "image": "", "submit_id": 3 },
+        { "text": "[10, 20, 30, 40]", "image": "", "submit_id": 4 }
+      ],
+      "correct_submit_id": 2,
+      "analysis": "<p>B。切片 [1:4] 取下标 1、2、3 三个元素，即 [20, 30, 40]。</p>"
+    },
+    {
+      "id": 19002,
+      "name": "整除与取余-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>在 Python 中，表达式 <code>17 // 5 + 17 % 5</code> 的计算结果是？</p>",
+      "text_tip": "// 为向下整除，% 为取余",
+      "video_tip": "",
+      "choices": [
+        { "text": "5", "image": "", "submit_id": 1 },
+        { "text": "6", "image": "", "submit_id": 2 },
+        { "text": "5.4", "image": "", "submit_id": 3 },
+        { "text": "4", "image": "", "submit_id": 4 }
+      ],
+      "correct_submit_id": 1,
+      "analysis": "<p>A。17 // 5 = 3，17 % 5 = 2，两者相加等于 5。</p>"
+    },
+    {
+      "id": 19003,
+      "name": "循环累加-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>下面代码运行后输出的值是？</p><pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">s = 0<br/>for i in range(1, 5):<br/>&nbsp;&nbsp;&nbsp;&nbsp;s += i<br/>print(s)</code></pre>",
+      "text_tip": "range(1, 5) 包含 1, 2, 3, 4",
+      "video_tip": "",
+      "choices": [
+        { "text": "10", "image": "", "submit_id": 1 },
+        { "text": "15", "image": "", "submit_id": 2 },
+        { "text": "6", "image": "", "submit_id": 3 },
+        { "text": "5", "image": "", "submit_id": 4 }
+      ],
+      "correct_submit_id": 1,
+      "analysis": "<p>A。1 + 2 + 3 + 4 = 10。</p>"
+    },
+    {
+      "id": 19004,
+      "name": "布尔逻辑-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>表达式 <code>not (True and False) or False</code> 的结果是？</p>",
+      "text_tip": "先算括号里的 and，再算 not",
+      "video_tip": "",
+      "choices": [
+        { "text": "True", "image": "", "submit_id": 1 },
+        { "text": "False", "image": "", "submit_id": 2 },
+        { "text": "None", "image": "", "submit_id": 3 },
+        { "text": "报错", "image": "", "submit_id": 4 }
+      ],
+      "correct_submit_id": 1,
+      "analysis": "<p>A。True and False 为 False，取反得 True，True or False 仍为 True。</p>"
+    },
+    {
+      "id": 19005,
+      "name": "集合去重-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>运行以下代码，输出结果是？</p><pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">print(len(set([1, 2, 2, 3, 3, 3])))</code></pre>",
+      "text_tip": "集合 set 会自动去除重复元素",
+      "video_tip": "",
+      "choices": [
+        { "text": "6", "image": "", "submit_id": 1 },
+        { "text": "3", "image": "", "submit_id": 2 },
+        { "text": "2", "image": "", "submit_id": 3 },
+        { "text": "1", "image": "", "submit_id": 4 }
+      ],
+      "correct_submit_id": 2,
+      "analysis": "<p>B。去重后集合为 {1, 2, 3}，长度为 3。</p>"
+    },
+    {
+      "id": 19006,
+      "name": "字符串反转-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>在 Python 中，<code>\"ABCD\"[::-1]</code> 的结果是？</p>",
+      "text_tip": "步长为 -1 表示倒序切片",
+      "video_tip": "",
+      "choices": [
+        { "text": "\"ABCD\"", "image": "", "submit_id": 1 },
+        { "text": "\"DCBA\"", "image": "", "submit_id": 2 },
+        { "text": "\"ABC\"", "image": "", "submit_id": 3 },
+        { "text": "\"D\"", "image": "", "submit_id": 4 }
+      ],
+      "correct_submit_id": 2,
+      "analysis": "<p>B。[::-1] 将字符串倒序排列，得到 \"DCBA\"。</p>"
+    },
+    {
+      "id": 19007,
+      "name": "列表方法-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>要在列表 <code>a = [1, 2]</code> 的末尾添加一个元素 <code>3</code>，应该调用哪个方法？</p>",
+      "text_tip": "append 用于追加单个元素",
+      "video_tip": "",
+      "choices": [
+        { "text": "a.add(3)", "image": "", "submit_id": 1 },
+        { "text": "a.push(3)", "image": "", "submit_id": 2 },
+        { "text": "a.append(3)", "image": "", "submit_id": 3 },
+        { "text": "a.insert(3)", "image": "", "submit_id": 4 }
+      ],
+      "correct_submit_id": 3,
+      "analysis": "<p>C。Python 列表使用 append() 在末尾追加元素。</p>"
+    },
+    {
+      "id": 19008,
+      "name": "默认参数-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>下面代码运行后输出的结果是？</p><pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">def power(x, n=2):<br/>&nbsp;&nbsp;&nbsp;&nbsp;return x ** n<br/>print(power(3), power(3, 3))</code></pre>",
+      "text_tip": "未传第二个参数时使用默认值 n=2",
+      "video_tip": "",
+      "choices": [
+        { "text": "6 9", "image": "", "submit_id": 1 },
+        { "text": "9 27", "image": "", "submit_id": 2 },
+        { "text": "9 9", "image": "", "submit_id": 3 },
+        { "text": "27 9", "image": "", "submit_id": 4 }
+      ],
+      "correct_submit_id": 2,
+      "analysis": "<p>B。power(3) 计算 3**2=9，power(3, 3) 计算 3**3=27。</p>"
+    },
+    {
+      "id": 19009,
+      "name": "字典get方法-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>运行以下代码，输出结果是？</p><pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">d = {'a': 1, 'b': 2}<br/>print(d.get('c', 99))</code></pre>",
+      "text_tip": "键不存在时 get 会返回第二个参数作为默认值",
+      "video_tip": "",
+      "choices": [
+        { "text": "None", "image": "", "submit_id": 1 },
+        { "text": "报错 KeyError", "image": "", "submit_id": 2 },
+        { "text": "99", "image": "", "submit_id": 3 },
+        { "text": "0", "image": "", "submit_id": 4 }
+      ],
+      "correct_submit_id": 3,
+      "analysis": "<p>C。'c' 不在字典 d 中，d.get('c', 99) 返回默认值 99。</p>"
+    },
+    {
+      "id": 19010,
+      "name": "循环控制-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>以下哪条语句会立即结束当前整个循环？</p>",
+      "text_tip": "区分 break 与 continue",
+      "video_tip": "",
+      "choices": [
+        { "text": "continue", "image": "", "submit_id": 1 },
+        { "text": "pass", "image": "", "submit_id": 2 },
+        { "text": "break", "image": "", "submit_id": 3 },
+        { "text": "skip", "image": "", "submit_id": 4 }
+      ],
+      "correct_submit_id": 3,
+      "analysis": "<p>C。break 立即跳出整个循环，continue 只跳过本轮剩余语句。</p>"
+    },
+    {
+      "id": 19011,
+      "name": "元组不可变-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>在 Python 中，以下哪种数据类型属于不可变对象（不能原地修改元素）？</p>",
+      "text_tip": "回忆列表、字典、集合与元组的区别",
+      "video_tip": "",
+      "choices": [
+        { "text": "list（列表）", "image": "", "submit_id": 1 },
+        { "text": "dict（字典）", "image": "", "submit_id": 2 },
+        { "text": "tuple（元组）", "image": "", "submit_id": 3 },
+        { "text": "set（集合）", "image": "", "submit_id": 4 }
+      ],
+      "correct_submit_id": 3,
+      "analysis": "<p>C。元组 tuple 一旦创建，其元素不可原地修改。</p>"
+    },
+    {
+      "id": 19012,
+      "name": "递归阶乘-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>运行以下递归函数，<code>fact(4)</code> 的返回值是？</p><pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">def fact(n):<br/>&nbsp;&nbsp;&nbsp;&nbsp;return 1 if n &lt;= 1 else n * fact(n - 1)</code></pre>",
+      "text_tip": "4! = 4 × 3 × 2 × 1",
+      "video_tip": "",
+      "choices": [
+        { "text": "12", "image": "", "submit_id": 1 },
+        { "text": "16", "image": "", "submit_id": 2 },
+        { "text": "24", "image": "", "submit_id": 3 },
+        { "text": "10", "image": "", "submit_id": 4 }
+      ],
+      "correct_submit_id": 3,
+      "analysis": "<p>C。4 × 3 × 2 × 1 = 24。</p>"
+    },
+    {
+      "id": 19013,
+      "name": "列表推导式-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>表达式 <code>[x * 2 for x in range(4) if x % 2 == 1]</code> 的结果是？</p>",
+      "text_tip": "先筛选 range(4) 中的奇数 1 和 3",
+      "video_tip": "",
+      "choices": [
+        { "text": "[0, 2, 4, 6]", "image": "", "submit_id": 1 },
+        { "text": "[2, 6]", "image": "", "submit_id": 2 },
+        { "text": "[1, 3]", "image": "", "submit_id": 3 },
+        { "text": "[0, 4]", "image": "", "submit_id": 4 }
+      ],
+      "correct_submit_id": 2,
+      "analysis": "<p>B。range(4) 中奇数为 1、3，乘以 2 后得到 [2, 6]。</p>"
+    },
+    {
+      "id": 19014,
+      "name": "二进制转换-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>十进制数 <code>10</code> 转换成二进制表示为？</p>",
+      "text_tip": "8 + 2 = 10",
+      "video_tip": "",
+      "choices": [
+        { "text": "1001", "image": "", "submit_id": 1 },
+        { "text": "1010", "image": "", "submit_id": 2 },
+        { "text": "1100", "image": "", "submit_id": 3 },
+        { "text": "1011", "image": "", "submit_id": 4 }
+      ],
+      "correct_submit_id": 2,
+      "analysis": "<p>B。1×8 + 0×4 + 1×2 + 0×1 = 10，即二进制 1010。</p>"
+    },
+    {
+      "id": 19015,
+      "name": "排序算法-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>运行下面代码后，输出结果是？</p><pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">a = [3, 1, 4, 2]<br/>print(sorted(a, reverse=True)[0])</code></pre>",
+      "text_tip": "reverse=True 表示从大到小降序排列",
+      "video_tip": "",
+      "choices": [
+        { "text": "1", "image": "", "submit_id": 1 },
+        { "text": "2", "image": "", "submit_id": 2 },
+        { "text": "3", "image": "", "submit_id": 3 },
+        { "text": "4", "image": "", "submit_id": 4 }
+      ],
+      "correct_submit_id": 4,
+      "analysis": "<p>D。降序排列为 [4, 3, 2, 1]，下标 0 为最大值 4。</p>"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "current": "trainer",
+  "brands": {
+    "trainer": {
+      "name": "源码精灵",
+      "logo": "🎮",
+      "version": "v3",
+      "entryUrl": "https://trainer-pc.codemao.cn/",
+      "windowTitle": {
+        "direct": "源码精灵 - 官方版",
+        "offline": "源码精灵 - 私服"
+      },
+      "staticHosts": {
+        "trainer-pc.codemao.cn": {
+          "res": "https://static-games.codemao.cn/trainer/pc/res"
+        }
+      },
+      "rulesDir": "rules",
+      "cacheDir": "cache",
+      "gameServerModule": "game-server.js",
+      "hasPrivateServer": true
+    },
+    "tob": {
+      "name": "通天塔",
+      "logo": "🚀",
+      "version": "",
+      "entryUrl": "https://tob.codemao.cn/",
+      "windowTitle": {
+        "direct": "通天塔 - 官方版",
+        "offline": "通天塔 - 私服"
+      },
+      "staticHosts": {},
+      "rulesDir": "rules-tob",
+      "cacheDir": "cache-tob",
+      "gameServerModule": "game-server-tob.js",
+      "hasPrivateServer": true,
+      "directProxy": false
+    }
+  }
+}

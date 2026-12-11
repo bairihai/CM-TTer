@@ -1,0 +1,135 @@
+# CM-TTer（源码精灵 & 通天塔 本地私服）
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](./LICENSE)
+[![Version](https://img.shields.io/badge/version-2.0.0-f5b942)](#)
+[![Platform](https://img.shields.io/badge/platform-Electron%2025.9.8-blue)](https://www.electronjs.org/)
+[![Node](https://img.shields.io/badge/node-%E5%8E%9F%E7%94%9F%20http-brightgreen)](https://nodejs.org/)
+[![🌐 项目官网](https://img.shields.io/badge/%F0%9F%8C%90%20%E9%A1%B9%E7%9B%AE%E5%AE%98%E7%BD%91-f5b942?style=flat-square)](https://bairihai.github.io/CM-TTer/)
+
+编程猫 **「源码精灵（Trainer）」** 与 **「通天塔（ToB）」** 的双品牌本地开源私服 / 离线客户端。基于 Electron + Node.js 原生 `http` 模块（服务端零第三方依赖），在本地监听 `127.0.0.1:28553` 接管游戏全部网络请求：核心玩法 API 由内置私服状态机完整驱动并自动持久化到本地存档，静态资源首次访问自动落盘缓存供离线复用，配合虚拟时间绕过防沉迷限制。
+
+> 默认测试档案昵称「彪悍勇猛白日海」——不含任何真实个人账号、Token 或抓包私密信息，开箱即玩。
+
+---
+
+## 核心特性
+
+### 1. 源码精灵（`trainer`）全套玩法闭环
+- **精灵养成与升级进化**：支持摸摸头/喂食互动（`/trainer/interact`），基于官方 1–40 级经验表真实累加经验与升级；支持消耗积木进化进阶（`/trainer/user/advanced_elf`）、自由更换首页 6 只展示精灵、陪答精灵、头像库与精灵展示形态。
+- **全 80 关探险系统**：支持派发精灵探险、倒计时懒更新、倒计时归零领取结算（经验 + 金币/积木奖励入背包 + 推进关卡解锁下一关）、取消探险与花金币重置疲劳。
+- **源码蛋培养器**：支持放入源码蛋开始孵化、真实倒计时、金币递增加速，以及按官方 15 种蛋池概率表（`eggGasha`）开蛋收获并自动入图鉴/点亮/拥有库。
+- **全图鉴与 7 类情报**：内置 122 只精灵 × 20 组图鉴映射，支持 7 类精灵情报解锁/已读与 GM 一键全图鉴点亮。
+- **40 件家具系统**：支持图纸激活、材料合成家具、房间装扮换装并持久保存。
+- **商店与日常社交**：道具/限定双商店货架解锁与金币采购；7 日签到领奖；邮件单领/一键领取/清理；家长成语解锁；内置 3 位 NPC 好友家园（单机也能串门、摸精灵、戳彩蛋气球、帮好友加速领奖）；支持内置彩蛋兑换码（`CMTTER`、`WELCOME`、`EGG202`、`GOLD99999`、`OPENSRC`）。
+- **每日答题离线题库**：内置 20 道纯文本/代码题（零外链图），答对为陪答精灵真实加经验升级，通关奖励自动入包。
+
+### 2. 通天塔（`tob`）私服与本地 Python 沙箱判题
+- **独立品牌存档**：与源码精灵完全隔离，持久保存到 `server/save-tob.json`，支持修改昵称、头像、头像框、角色皮肤。
+- **4 条探索路线 × 35 关动态推进**：支持路线浏览、关卡最高分记录、通关解锁下一关与首通宝箱发奖。
+- **全题型 + 本地 Python 真实判题**：内置单选、判断、填空、Python 操作题题库；当本机安装 Python 时，操作题自动通过隔离受限子进程（`-I` 模式、空环境变量、2 秒超时、禁止危险系统调用）逐测试用例真实判题，无 Python 环境则优雅降级放行。
+
+### 3. 工程化与离线体验
+- **双通道分离**：私服通道 `/p/<URL>` 走本地状态机 + 自动静态资源缓存 + catch-all 兜底；直连通道 `/d/<URL>` 走透明代理 + 自动脱敏录制（自动过滤静态资源与 Cookie/Authorization 头）。
+- **可视化控制面板与 GM 工具**：支持启停私服、双品牌切换、缓存清理、请求日志查看、结构化 GM 编辑，以及「全图鉴点亮」「秒完当前探险」「秒孵当前源码蛋」「解锁全部家具」等一键操作。
+- **防沉迷虚拟时间**：`preload.js` 在游戏脚本运行前以偏移量重写 `Date` 与 `performance.now()`，默认永远为「下一个周日 20:30」且时间持续自然流动。
+
+---
+
+## 目录结构
+
+```text
+CM-TTer/
+├── README.md                        # 本文件
+├── LICENSE                          # MIT 开源协议
+├── docs/
+│   └── index.html                   # 单文件零依赖项目官网（GitHub Pages）
+├── readme/
+│   └── icon.png                     # 应用图标
+└── cm-tter-v3/                      # 核心应用（Electron + 本地私服）
+    ├── main.js                      # Electron 主进程与双通道拦截
+    ├── preload.js                   # 虚拟时间防沉迷注入
+    ├── panel.html                   # 控制面板与结构化 GM UI
+    ├── offline.html                 # 私服未运行提示页
+    ├── standalone.js                # 独立 HTTP 服务器入口（无 Electron）
+    ├── package.json
+    ├── test/
+    │   └── e2e.test.js              # 双品牌端到端全链路自动化测试
+    └── server/
+        ├── index.js                 # 请求路由与缓存/代理决策中心
+        ├── game-server.js           # 源码精灵完整私服状态机
+        ├── game-server-tob.js       # 通天塔私服与 Python 沙箱判题
+        ├── brand-config.js          # 多品牌配置加载
+        ├── brands.json              # 品牌注册表（trainer / tob）
+        ├── proxy.js                 # 透明代理模块
+        ├── recorder.js              # 自动脱敏 API 录制器
+        ├── static-router.js         # 本地静态资源映射
+        ├── private-panel.html       # 独立运行模式纯 HTTP 面板
+        ├── rules/                   # 源码精灵数值表、图鉴表、离线题库与基础规则
+        │   ├── game-data.json       # 精简官方数值表（经验/精灵/蛋池/80关/40家具/道具）
+        │   ├── elf-roster.json      # 全量精灵图鉴分组表
+        │   ├── question-bank.json   # 20 题离线答题库
+        │   └── api-rules.json       # 轻量基础兜底规则
+        └── rules-tob/               # 通天塔题库与基础规则
+            ├── question-bank.json   # 多题型 + Python 操作题库
+            └── api-rules.json       # 轻量基础兜底规则
+```
+
+---
+
+## 快速上手
+
+### 环境要求
+
+- Node.js 16+ 与 npm
+- （可选）本机安装 Python 3 可解锁通天塔操作题真实本地判题
+
+### 启动桌面客户端（推荐）
+
+```bash
+git clone https://github.com/bairihai/CM-TTer.git
+cd CM-TTer/cm-tter-v3
+npm install
+npm start
+```
+
+启动后：
+1. 自动弹出控制面板（可切换「源码精灵」或「通天塔」品牌）；
+2. 点击 **「启动私服」**（监听 `127.0.0.1:28553`）；
+3. 点击 **「打开游戏（私服模式）」** 即可游玩；首次联机访问的静态资源会自动落盘至本地缓存，之后可完全离线运行。
+
+### 独立运行本地服务器（无需 Electron）
+
+```bash
+cd CM-TTer/cm-tter-v3
+npm run start:server
+# 访问纯 HTTP 控制面板：http://127.0.0.1:28553/__private_panel
+```
+
+### 运行端到端测试
+
+```bash
+cd CM-TTer/cm-tter-v3
+npm test
+```
+
+测试将自动拉起本地私服，完整验证源码精灵全部玩法接口、通天塔路线推进、本地 Python 沙箱判题以及隐私字段脱敏断言，并在结束后自动还原本地存档。
+
+---
+
+## 请求处理优先级
+
+私服通道 `/p/<encodedUrl>` 按以下顺序决策：
+
+1. **私服游戏服务端（`game-server.js` / `game-server-tob.js`）**：核心玩法与动态状态 API 始终优先由本地状态机接管并持久化；
+2. **本地缓存（`server/cache/` / `server/cache-tob/`）**：静态 JS/图片/音频/配置命中直接返回，HTML 动态注入跨域与编辑器修复脚本；
+3. **Mock 规则（`api-rules.json`）**：屏蔽埋点/遥测与提供基础配置响应；
+4. **Catch-all 兜底**：未实现的业务 API 本地返回裸空对象/数组，绝不向外网挂起超时；
+5. **本地静态文件 / 透明回源代理**：仅静态资源在本地无缓存时回源拉取并自动写入缓存。
+
+---
+
+## 免责声明与许可证
+
+- 本项目仅用于技术学习、网络协议研究与个人离线怀旧体验，**不包含任何官方客户端程序本体、图片音频素材或个人账号凭据**；首次运行时由用户自行访问公开前端资源并缓存在本地。
+- 请勿将本项目用于任何商业用途、恶意攻击或破坏官方服务正常秩序。
+- 本项目基于 [MIT License](./LICENSE) 开源。

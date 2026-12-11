@@ -1,0 +1,550 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title id="page-title">私服面板</title>
+<style>
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    margin: 0;
+    padding: 20px;
+    background: #f6f8fa;
+    color: #24292e;
+  }
+  h1 { font-size: 20px; margin: 0 0 4px 0; }
+  h2 { font-size: 15px; margin: 0 0 10px 0; }
+  .subtitle { color: #586069; font-size: 12px; margin-bottom: 16px; }
+  .section {
+    background: #fff;
+    border: 1px solid #e1e4e8;
+    border-radius: 6px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+  button {
+    padding: 6px 14px;
+    border: 1px solid #d1d5da;
+    background: #fff;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  button:hover { background: #f3f4f6; }
+  button.primary { background: #2ea44f; color: #fff; border-color: #2ea44f; }
+  button.primary:hover { background: #2c974b; }
+  button.danger { color: #d73a49; border-color: #d73a49; }
+  button.danger:hover { background: #fff5f5; }
+  input, textarea, select {
+    padding: 6px 10px;
+    border: 1px solid #d1d5da;
+    border-radius: 4px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  input.url-input { flex: 1; min-width: 300px; font-family: Menlo, Consolas, monospace; font-size: 12px; }
+  textarea {
+    width: 100%;
+    font-family: Menlo, Consolas, monospace;
+    font-size: 12px;
+    box-sizing: border-box;
+    resize: vertical;
+  }
+  pre {
+    margin: 0;
+    padding: 10px;
+    background: #f6f8fa;
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: Menlo, Consolas, monospace;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 400px;
+    overflow: auto;
+  }
+  .status-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+  }
+  .status-card {
+    background: #f6f8fa;
+    border: 1px solid #e1e4e8;
+    border-radius: 4px;
+    padding: 10px;
+  }
+  .status-card .label { font-size: 11px; color: #586069; margin-bottom: 4px; }
+  .status-card .value { font-size: 16px; font-weight: 600; }
+  .status-card .value.online { color: #2ea44f; }
+  .status-card .value.offline { color: #d73a49; }
+  .api-list {
+    border: 1px solid #e1e4e8;
+    border-radius: 4px;
+    max-height: 300px;
+    overflow: auto;
+  }
+  .api-item {
+    padding: 8px 12px;
+    border-bottom: 1px solid #f0f0f0;
+    cursor: pointer;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font-size: 12px;
+  }
+  .api-item:hover { background: #f6f8fa; }
+  .api-item:last-child { border-bottom: none; }
+  .method-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #fff;
+    min-width: 50px;
+    text-align: center;
+  }
+  .method-tag.GET { background: #2ea44f; }
+  .method-tag.POST { background: #0366d6; }
+  .api-item .path { font-family: Menlo, Consolas, monospace; flex: 1; }
+  .api-item .desc { color: #586069; font-size: 11px; }
+  .resp-meta {
+    font-size: 12px;
+    color: #586069;
+    margin-bottom: 6px;
+  }
+  .resp-meta .code { font-weight: 600; }
+  .resp-meta .code.ok { color: #2ea44f; }
+  .resp-meta .code.err { color: #d73a49; }
+  .collapsible {
+    border: 1px solid #e1e4e8;
+    border-radius: 4px;
+    margin-bottom: 8px;
+  }
+  .collapsible-header {
+    padding: 10px 14px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    user-select: none;
+  }
+  .collapsible-header:hover { background: #f6f8fa; }
+  .collapsible-content {
+    display: none;
+    padding: 14px;
+    border-top: 1px solid #e1e4e8;
+  }
+  .collapsible.expanded .collapsible-content { display: block; }
+  .collapsible .toggle { font-size: 11px; color: #586069; }
+  .guide-block {
+    background: #f6f8fa;
+    border-left: 3px solid #0366d6;
+    padding: 10px 14px;
+    margin: 8px 0;
+    font-size: 12px;
+    line-height: 1.7;
+  }
+  .guide-block h4 { margin: 0 0 6px 0; font-size: 13px; color: #0366d6; }
+  .guide-block code {
+    background: #fff;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 11px;
+    border: 1px solid #e1e4e8;
+  }
+  .guide-block pre {
+    background: #fff;
+    border: 1px solid #e1e4e8;
+    margin: 6px 0;
+    font-size: 11px;
+  }
+  .gm-msg { font-size: 12px; color: #586069; margin-left: 8px; }
+  .gm-msg.ok { color: #2ea44f; }
+  .gm-msg.err { color: #d73a49; }
+</style>
+</head>
+<body>
+  <h1><span id="brand-logo">🎮</span> <span id="brand-name">源码精灵</span>私服</h1>
+  <div class="subtitle">独立运行模式 · 可用 curl / Postman / 浏览器测试 API</div>
+
+  <!-- 状态概览 -->
+  <div class="section">
+    <h2>状态概览</h2>
+    <div class="status-grid" id="status-grid">
+      <div class="status-card"><div class="label">状态</div><div class="value" id="st-online">加载中…</div></div>
+      <div class="status-card"><div class="label">用户昵称</div><div class="value" id="st-nick">-</div></div>
+      <div class="status-card"><div class="label">金币</div><div class="value" id="st-gold">-</div></div>
+      <div class="status-card"><div class="label">精灵数</div><div class="value" id="st-elfs">-</div></div>
+      <div class="status-card"><div class="label">会话数</div><div class="value" id="st-sessions">-</div></div>
+      <div class="status-card"><div class="label">mock 规则</div><div class="value" id="st-rules">-</div></div>
+    </div>
+    <div class="row" style="margin-top:10px; margin-bottom:0;">
+      <button class="primary" id="btn-login">▶ 登录（启动会话）</button>
+      <button class="danger" id="btn-reset">⚡ 重置私服状态</button>
+      <button id="btn-refresh">↻ 刷新</button>
+    </div>
+  </div>
+
+  <!-- API 测试台 -->
+  <div class="section">
+    <h2>API 测试台</h2>
+    <div style="font-size:12px; color:#586069; margin-bottom:8px;">点击下方 API 自动填入，或手动输入 URL 测试</div>
+    <div class="api-list" id="api-list"></div>
+    <div class="row" style="margin-top:10px;">
+      <select id="test-method" style="min-width:80px;">
+        <option>GET</option>
+        <option>POST</option>
+      </select>
+      <input class="url-input" id="test-url" placeholder="/api/trainer/user/get_info" value="/api/trainer/user/get_info">
+      <button class="primary" id="btn-send">▶ 发送</button>
+    </div>
+    <div style="font-size:12px; color:#586069; margin:8px 0 4px 0;">请求体（POST 时使用，JSON 格式）：</div>
+    <textarea id="test-body" rows="3" placeholder='{"user_id": 1000001}'>{}</textarea>
+    <div style="font-size:12px; color:#586069; margin:10px 0 4px 0;">响应：</div>
+    <div class="resp-meta" id="resp-meta">（点击"发送"测试）</div>
+    <pre id="resp-body">-</pre>
+  </div>
+
+  <!-- GM 面板 -->
+  <div class="section">
+    <h2>GM 面板 - 游戏状态编辑</h2>
+    <div style="font-size:12px; color:#586069; margin-bottom:8px;">直接编辑 JSON，保存后实时生效。修改 <code>user.gold</code> 等字段后点保存。</div>
+    <textarea id="gm-json" rows="15" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:8px;">
+      <button class="primary" id="btn-gm-save">💾 保存</button>
+      <button id="btn-gm-reload">↻ 重新加载</button>
+      <span class="gm-msg" id="gm-msg"></span>
+    </div>
+  </div>
+
+  <!-- 修改引导说明 -->
+  <div class="section">
+    <h2>修改引导说明</h2>
+
+    <div class="collapsible" id="guide-structure">
+      <div class="collapsible-header">
+        <span>📁 文件结构说明</span>
+        <span class="toggle">▶ 点击展开</span>
+      </div>
+      <div class="collapsible-content">
+        <div class="guide-block">
+<pre>cm-tter-v3/
+├── standalone.js          # 私服独立运行入口（本模式）
+├── main.js                # Electron 主进程入口（完整模式）
+├── panel.html             # Electron 控制面板（完整模式）
+├── preload.js             # 虚拟时间注入（防沉迷，仅 Electron）
+├── package.json
+└── server/
+    ├── index.js           # HTTP 服务器（请求分发、缓存、CORS）
+    ├── game-server.js     # 私服游戏逻辑（API 实现、游戏状态）★ 主要修改对象
+    ├── static-router.js   # 静态资源路由
+    ├── proxy.js           # 透明回源代理
+    ├── recorder.js        # API 录制引擎
+    ├── private-panel.html # 本面板（独立运行模式）
+    ├── rules/
+    │   └── api-rules.json # mock 规则 ★ 可编辑
+    └── cache/             # 资源缓存（自动生成）</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="collapsible" id="guide-add-api">
+      <div class="collapsible-header">
+        <span>➕ 如何添加新 API</span>
+        <span class="toggle">▶ 点击展开</span>
+      </div>
+      <div class="collapsible-content">
+        <div class="guide-block">
+          <h4>步骤 1：在 game-server.js 添加路由</h4>
+          打开 <code>server/game-server.js</code>，在 <code>handleApi</code> 函数的 switch 中添加 case：
+<pre>case 'trainer/my_new_api':
+  if (method === 'GET') return api_my_new_api();
+  break;</pre>
+          <h4>步骤 2：实现 API 函数</h4>
+          在文件中添加函数：
+<pre>function api_my_new_api() {
+  if (!gameState.online) return [401, err('not logged in')];
+  return [200, ok({ myData: 'hello' }];
+}</pre>
+          <h4>步骤 3：重启私服</h4>
+          按 <code>Ctrl+C</code> 停止，再 <code>node standalone.js</code> 启动。<br>
+          响应格式：<code>{ code: 0, msg: 'success', data: {...} }</code>
+        </div>
+      </div>
+    </div>
+
+    <div class="collapsible" id="guide-modify-state">
+      <div class="collapsible-header">
+        <span>⚙ 如何修改游戏默认状态</span>
+        <span class="toggle">▶ 点击展开</span>
+      </div>
+      <div class="collapsible-content">
+        <div class="guide-block">
+          <h4>方法 1：编辑 DEFAULT_USER（永久修改）</h4>
+          编辑 <code>server/game-server.js</code> 顶部的 <code>DEFAULT_USER</code> 对象，修改精灵、金币、道具等字段，然后重置私服状态生效。
+          <h4>方法 2：GM 面板实时修改（临时）</h4>
+          在上方 GM 面板直接编辑 JSON，保存后立即生效（重启后丢失，需保存到 DEFAULT_USER 才永久）。
+          <h4>方法 3：API 调用修改</h4>
+<pre>curl -X POST http://127.0.0.1:28553/api/gm/set \
+  -H "Content-Type: application/json" \
+  -d '{"user": {"gold": 99999}}'</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="collapsible" id="guide-mock-rules">
+      <div class="collapsible-header">
+        <span>📋 如何添加 mock 规则</span>
+        <span class="toggle">▶ 点击展开</span>
+      </div>
+      <div class="collapsible-content">
+        <div class="guide-block">
+          编辑 <code>server/rules/api-rules.json</code>，添加规则：
+<pre>{
+  "id": "my_rule",
+  "match": { "url": "/trainer/my/path", "method": "GET" },
+  "status": 200,
+  "body": { "code": 0, "msg": "success", "data": { "foo": "bar" } }
+}</pre>
+          然后重载规则：
+<pre>curl http://127.0.0.1:28553/__reload</pre>
+          mock 规则优先级：game-server → 缓存 → <b>mock 规则</b> → catch-all → 静态 → 代理。
+        </div>
+      </div>
+    </div>
+
+    <div class="collapsible" id="guide-curl">
+      <div class="collapsible-header">
+        <span>🔧 API 工具测试示例（curl）</span>
+        <span class="toggle">▶ 点击展开</span>
+      </div>
+      <div class="collapsible-content">
+        <div class="guide-block">
+          <h4>查询玩家信息</h4>
+<pre>curl http://127.0.0.1:28553/api/trainer/user/get_info</pre>
+          <h4>登录</h4>
+<pre>curl -X POST http://127.0.0.1:28553/api/trainer/user/login \
+  -H "Content-Type: application/json" \
+  -d '{}'</pre>
+          <h4>GM 修改金币</h4>
+<pre>curl -X POST http://127.0.0.1:28553/api/gm/set \
+  -H "Content-Type: application/json" \
+  -d '{"user": {"gold": 99999}}'</pre>
+          <h4>查看完整状态</h4>
+<pre>curl http://127.0.0.1:28553/api/gm/state</pre>
+          <h4>重置私服</h4>
+<pre>curl -X POST http://127.0.0.1:28553/api/gm/reset</pre>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+  // ==================== 品牌信息 ====================
+  async function loadBrandInfo() {
+    try {
+      const resp = await fetch('/__current_brand');
+      const b = await resp.json();
+      document.title = (b.name || '私服') + '私服 - 独立运行面板';
+      const logoEl = document.getElementById('brand-logo');
+      const nameEl = document.getElementById('brand-name');
+      if (logoEl) logoEl.textContent = b.logo || '🎮';
+      if (nameEl) nameEl.textContent = b.name || '';
+    } catch (e) {
+      console.log('加载品牌信息失败:', e.message);
+    }
+  }
+  loadBrandInfo();
+
+  // ==================== API 列表 ====================
+  const API_LIST = [
+    { method: 'POST', path: '/api/trainer/user/login', desc: '登录（本地账号）' },
+    { method: 'POST', path: '/api/trainer/user/logout', desc: '登出' },
+    { method: 'GET',  path: '/api/trainer/user/get_info', desc: '玩家信息' },
+    { method: 'GET',  path: '/api/trainer/user/redpoint', desc: '红点信息' },
+    { method: 'GET',  path: '/api/trainer/elf/shows', desc: '精灵列表' },
+    { method: 'GET',  path: '/api/trainer/reward/info', desc: '奖励信息' },
+    { method: 'GET',  path: '/api/trainer/task/list', desc: '任务列表' },
+    { method: 'GET',  path: '/api/trainer/adventure/info', desc: '冒险信息' },
+    { method: 'GET',  path: '/api/trainer/collection/info', desc: '图鉴信息' },
+    { method: 'GET',  path: '/api/trainer/incubated/info', desc: '孵化信息' },
+    { method: 'GET',  path: '/api/trainer/mail/info', desc: '邮件信息' },
+    { method: 'GET',  path: '/api/trainer/config', desc: '配置信息' },
+    { method: 'POST', path: '/api/gm/set', desc: 'GM：设置任意字段' },
+    { method: 'GET',  path: '/api/gm/state', desc: 'GM：查看完整状态' },
+    { method: 'POST', path: '/api/gm/reset', desc: 'GM：重置状态' },
+  ];
+
+  // 渲染 API 列表
+  const apiListEl = document.getElementById('api-list');
+  API_LIST.forEach(api => {
+    const item = document.createElement('div');
+    item.className = 'api-item';
+    item.innerHTML = '<span class="method-tag ' + api.method + '">' + api.method + '</span>' +
+      '<span class="path">' + api.path + '</span>' +
+      '<span class="desc">' + api.desc + '</span>';
+    item.onclick = () => {
+      document.getElementById('test-method').value = api.method;
+      document.getElementById('test-url').value = api.path;
+      // POST 请求预填 body
+      if (api.method === 'POST') {
+        if (api.path === '/api/gm/set') {
+          document.getElementById('test-body').value = JSON.stringify({ user: { gold: 99999 } }, null, 2);
+        } else {
+          document.getElementById('test-body').value = '{}';
+        }
+      }
+    };
+    apiListEl.appendChild(item);
+  });
+
+  // ==================== 状态刷新 ====================
+  async function refreshStatus() {
+    try {
+      const resp = await fetch('/__status');
+      const s = await resp.json();
+      const gs = s.gameServer || {};
+      document.getElementById('st-online').textContent = gs.online ? '在线' : '离线';
+      document.getElementById('st-online').className = 'value ' + (gs.online ? 'online' : 'offline');
+      document.getElementById('st-nick').textContent = gs.user ? gs.user.nick : '-';
+      document.getElementById('st-gold').textContent = gs.user ? gs.user.gold : '-';
+      document.getElementById('st-elfs').textContent = gs.user ? (gs.user.show_elfs ? gs.user.show_elfs.length : 0) : '-';
+      document.getElementById('st-sessions').textContent = gs.sessions || 0;
+      document.getElementById('st-rules').textContent = s.rules || 0;
+    } catch (e) {
+      document.getElementById('st-online').textContent = '连接失败';
+      document.getElementById('st-online').className = 'value offline';
+    }
+  }
+
+  async function loadGmState() {
+    try {
+      const resp = await fetch('/api/gm/state');
+      const r = await resp.json();
+      document.getElementById('gm-json').value = JSON.stringify(r.data, null, 2);
+    } catch (e) {
+      showGmMsg('加载失败: ' + e.message, 'err');
+    }
+  }
+
+  function showGmMsg(msg, type) {
+    const el = document.getElementById('gm-msg');
+    el.textContent = msg;
+    el.className = 'gm-msg ' + (type || '');
+    setTimeout(() => { el.textContent = ''; el.className = 'gm-msg'; }, 3000);
+  }
+
+  // ==================== 按钮事件 ====================
+  document.getElementById('btn-refresh').onclick = () => { refreshStatus(); loadGmState(); };
+
+  document.getElementById('btn-login').onclick = async () => {
+    try {
+      const resp = await fetch('/api/trainer/user/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      const r = await resp.json();
+      if (r.code === 0) {
+        showGmMsg('登录成功: ' + r.data.user.nick, 'ok');
+        refreshStatus();
+        loadGmState();
+      } else {
+        showGmMsg('登录失败: ' + r.msg, 'err');
+      }
+    } catch (e) {
+      showGmMsg('登录失败: ' + e.message, 'err');
+    }
+  };
+
+  document.getElementById('btn-reset').onclick = async () => {
+    if (!confirm('确定重置私服状态？所有数据恢复默认。')) return;
+    try {
+      await fetch('/api/gm/reset', { method: 'POST' });
+      showGmMsg('已重置', 'ok');
+      refreshStatus();
+      loadGmState();
+    } catch (e) {
+      showGmMsg('重置失败: ' + e.message, 'err');
+    }
+  };
+
+  document.getElementById('btn-gm-save').onclick = async () => {
+    try {
+      const patch = JSON.parse(document.getElementById('gm-json').value);
+      const resp = await fetch('/api/gm/set', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      });
+      const r = await resp.json();
+      if (r.code === 0) {
+        showGmMsg('保存成功', 'ok');
+        refreshStatus();
+      } else {
+        showGmMsg('保存失败: ' + r.msg, 'err');
+      }
+    } catch (e) {
+      showGmMsg('JSON 格式错误: ' + e.message, 'err');
+    }
+  };
+
+  document.getElementById('btn-gm-reload').onclick = () => loadGmState();
+
+  // ==================== API 测试台 ====================
+  document.getElementById('btn-send').onclick = async () => {
+    const method = document.getElementById('test-method').value;
+    const url = document.getElementById('test-url').value;
+    const body = document.getElementById('test-body').value;
+    const metaEl = document.getElementById('resp-meta');
+    const bodyEl = document.getElementById('resp-body');
+
+    metaEl.textContent = '发送中...';
+    bodyEl.textContent = '';
+
+    try {
+      const opts = { method, headers: {} };
+      if (method === 'POST') {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = body;
+      }
+      const resp = await fetch(url, opts);
+      const text = await resp.text();
+      const codeClass = resp.ok ? 'ok' : 'err';
+      metaEl.innerHTML = '状态码: <span class="code ' + codeClass + '">' + resp.status + '</span> · ' + resp.statusText;
+      // 尝试格式化 JSON
+      try {
+        const json = JSON.parse(text);
+        bodyEl.textContent = JSON.stringify(json, null, 2);
+      } catch (e) {
+        bodyEl.textContent = text;
+      }
+    } catch (e) {
+      metaEl.innerHTML = '<span class="code err">请求失败</span>';
+      bodyEl.textContent = e.message;
+    }
+  };
+
+  // ==================== 折叠面板 ====================
+  document.querySelectorAll('.collapsible-header').forEach(h => {
+    h.onclick = () => {
+      const c = h.parentElement;
+      c.classList.toggle('expanded');
+      const toggle = h.querySelector('.toggle');
+      if (toggle) {
+        toggle.textContent = c.classList.contains('expanded') ? '▼ 点击收起' : '▶ 点击展开';
+      }
+    };
+  });
+
+  // ==================== 初始化 ====================
+  refreshStatus();
+  loadGmState();
+  setInterval(refreshStatus, 5000);
+</script>
+</body>
+</html>

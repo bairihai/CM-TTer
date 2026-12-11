@@ -1,0 +1,132 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title id="page-title">私服未运行</title>
+<style>
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    margin: 0;
+    padding: 40px;
+    background: #f6f8fa;
+    color: #24292e;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    box-sizing: border-box;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid #e1e4e8;
+    border-radius: 8px;
+    padding: 30px 40px;
+    text-align: center;
+    max-width: 420px;
+    width: 100%;
+  }
+  h1 { font-size: 20px; margin: 0 0 8px 0; }
+  .status { font-size: 14px; color: #586069; margin-bottom: 20px; }
+  .indicator {
+    display: inline-block;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: #d73a49;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  button {
+    padding: 10px 24px;
+    border: 1px solid #2ea44f;
+    background: #2ea44f;
+    color: #fff;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    margin: 4px;
+  }
+  button:hover { background: #2c974b; }
+  button:disabled { opacity: 0.6; cursor: not-allowed; }
+  button.secondary {
+    background: #fff;
+    color: #24292e;
+    border-color: #d1d5da;
+  }
+  button.secondary:hover { background: #f3f4f6; }
+  .hint { font-size: 12px; color: #586069; margin-top: 16px; line-height: 1.6; }
+  code { background: #f6f8fa; padding: 1px 5px; border-radius: 3px; font-size: 12px; }
+  #msg { font-size: 13px; margin-top: 12px; min-height: 18px; }
+  #msg.ok { color: #2ea44f; }
+  #msg.err { color: #d73a49; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1><span id="brand-logo">🎮</span> <span id="brand-name">源码精灵</span></h1>
+    <div class="status"><span class="indicator"></span>私服未运行</div>
+    <button id="btn-start">▶ 启动私服</button>
+    <button class="secondary" id="btn-folder">📁 打开资源目录</button>
+    <div id="msg"></div>
+    <div class="hint">
+      点击"启动私服"在本地启动私服服务器。<br>
+      启动后将自动跳转到控制面板。<br>
+      也可以在外部运行 <code>node standalone.js</code> 独立启动。
+    </div>
+  </div>
+
+<script>
+  const { ipcRenderer } = require('electron');
+
+  // 拉取当前品牌信息（不依赖 server 是否运行，brand-config 直接读 brands.json）
+  (async () => {
+    try {
+      const b = await ipcRenderer.invoke('get-current-brand');
+      if (b && !b.error) {
+        document.title = (b.name + (b.version ? ' ' + b.version : '')) + ' - 私服未运行';
+        const logoEl = document.getElementById('brand-logo');
+        const nameEl = document.getElementById('brand-name');
+        if (logoEl) logoEl.textContent = b.logo || '🎮';
+        if (nameEl) nameEl.textContent = b.name + (b.version ? ' ' + b.version : '');
+      }
+    } catch (e) { /* ignore */ }
+  })();
+
+  document.getElementById('btn-start').onclick = async () => {
+    const btn = document.getElementById('btn-start');
+    const msg = document.getElementById('msg');
+    btn.textContent = '启动中…';
+    btn.disabled = true;
+    msg.className = '';
+    msg.textContent = '';
+    const r = await ipcRenderer.invoke('start-server');
+    if (r.ok) {
+      msg.className = 'ok';
+      msg.textContent = '✓ 私服已启动，正在跳转…';
+      setTimeout(() => {
+        location.href = 'http://127.0.0.1:28553/__panel';
+      }, 800);
+    } else {
+      msg.className = 'err';
+      msg.textContent = '✗ 启动失败: ' + (r.error || '未知错误');
+      btn.textContent = '▶ 启动私服';
+      btn.disabled = false;
+    }
+  };
+
+  document.getElementById('btn-folder').onclick = () => {
+    ipcRenderer.send('open-folder', 'server');
+  };
+
+  // 如果检测到私服已在运行（比如外部启动了 standalone.js），自动跳转
+  async function autoCheck() {
+    const s = await ipcRenderer.invoke('check-server');
+    if (s && s.running) {
+      location.href = 'http://127.0.0.1:28553/__panel';
+    }
+  }
+  autoCheck();
+  setInterval(autoCheck, 3000);
+</script>
+</body>
+</html>

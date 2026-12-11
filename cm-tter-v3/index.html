@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>源码精灵 v3</title>
+  <style>
+    body { font-family: sans-serif; padding: 40px; text-align: center; background: #fafafa; }
+    h1 { color: #333; margin-bottom: 8px; }
+    p { color: #777; margin-bottom: 24px; }
+    button { padding: 16px 40px; font-size: 18px; cursor: pointer; background: #3498db; color: #fff; border: none; border-radius: 6px; }
+    button:hover { background: #2980b9; }
+  </style>
+</head>
+<body>
+  <h1>源码精灵 v3（最简验证）</h1>
+  <p>点击按钮打开游戏页面，无任何拦截/注入</p>
+  <button id="openGame">打开游戏</button>
+  <script>
+    const { ipcRenderer } = require('electron');
+    document.getElementById('openGame').addEventListener('click', () => {
+      ipcRenderer.send('open-game');
+    });
+  </script>
+</body>
+</html>

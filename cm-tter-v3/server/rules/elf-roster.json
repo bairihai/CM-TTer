@@ -1,0 +1,1104 @@
+{
+  "_source": "从客户端静态资源逆向（res/import/05/056fc6e3 图鉴档案表 + d5181ecb 精灵数值表），2026-09-26",
+  "total": 122,
+  "elves": [
+    {
+      "id": 1011,
+      "atlasId": 1,
+      "name": "编程喵",
+      "number": "001",
+      "type": 0,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1012,
+      "atlasId": 1,
+      "name": "编程猫",
+      "number": "002",
+      "type": 0,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1041,
+      "atlasId": 1,
+      "name": "电电猴",
+      "number": "012",
+      "type": 2,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1042,
+      "atlasId": 1,
+      "name": "雷电猴",
+      "number": "013",
+      "type": 2,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1091,
+      "atlasId": 1,
+      "name": "小黄鸡",
+      "number": "024",
+      "type": 1,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1092,
+      "atlasId": 1,
+      "name": "大黄鸡",
+      "number": "025",
+      "type": 1,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1021,
+      "atlasId": 2,
+      "name": "火火熊",
+      "number": "006",
+      "type": 4,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1022,
+      "atlasId": 2,
+      "name": "小火熊",
+      "number": "007",
+      "type": 4,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1031,
+      "atlasId": 2,
+      "name": "木木龙",
+      "number": "009",
+      "type": 5,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1032,
+      "atlasId": 2,
+      "name": "木叶龙",
+      "number": "010",
+      "type": 5,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1081,
+      "atlasId": 2,
+      "name": "迷你雀",
+      "number": "021",
+      "type": 1,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1082,
+      "atlasId": 2,
+      "name": "蓝雀",
+      "number": "022",
+      "type": 1,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1051,
+      "atlasId": 3,
+      "name": "小水螺",
+      "number": "015",
+      "type": 3,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1052,
+      "atlasId": 3,
+      "name": "象牙螺",
+      "number": "016",
+      "type": 3,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1061,
+      "atlasId": 3,
+      "name": "星月兔",
+      "number": "018",
+      "type": 0,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1062,
+      "atlasId": 3,
+      "name": "探月兔",
+      "number": "019",
+      "type": 0,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1101,
+      "atlasId": 3,
+      "name": "涂涂狐",
+      "number": "027",
+      "type": 6,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1102,
+      "atlasId": 3,
+      "name": "涂鸦狐",
+      "number": "028",
+      "type": 6,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1151,
+      "atlasId": 3,
+      "name": "灰灰鼠",
+      "number": "030",
+      "type": 0,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1152,
+      "atlasId": 3,
+      "name": "辉夜鼠",
+      "number": "031",
+      "type": 0,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1161,
+      "atlasId": 3,
+      "name": "天气宝宝",
+      "number": "033",
+      "type": 1,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1162,
+      "atlasId": 3,
+      "name": "晴天娃娃",
+      "number": "034",
+      "type": 1,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1171,
+      "atlasId": 3,
+      "name": "音符龙",
+      "number": "036",
+      "type": 0,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1172,
+      "atlasId": 3,
+      "name": "妙音龙",
+      "number": "037",
+      "type": 0,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 9012,
+      "atlasId": 4,
+      "name": "甪端",
+      "number": "039",
+      "type": 6,
+      "status": 9,
+      "grade": 3
+    },
+    {
+      "id": 9022,
+      "atlasId": 4,
+      "name": "麒麟",
+      "number": "040",
+      "type": 7,
+      "status": 9,
+      "grade": 3
+    },
+    {
+      "id": 9032,
+      "atlasId": 4,
+      "name": "鹿",
+      "number": "041",
+      "type": 5,
+      "status": 9,
+      "grade": 3
+    },
+    {
+      "id": 9042,
+      "atlasId": 4,
+      "name": "龙",
+      "number": "042",
+      "type": 2,
+      "status": 9,
+      "grade": 3
+    },
+    {
+      "id": 9052,
+      "atlasId": 4,
+      "name": "凤",
+      "number": "043",
+      "type": 4,
+      "status": 9,
+      "grade": 3
+    },
+    {
+      "id": 9062,
+      "atlasId": 4,
+      "name": "仙鹤",
+      "number": "044",
+      "type": 1,
+      "status": 9,
+      "grade": 3
+    },
+    {
+      "id": 9072,
+      "atlasId": 4,
+      "name": "象",
+      "number": "045",
+      "type": 3,
+      "status": 9,
+      "grade": 3
+    },
+    {
+      "id": 1023,
+      "atlasId": 5,
+      "name": "炎焱熊",
+      "number": "008",
+      "type": 4,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1033,
+      "atlasId": 5,
+      "name": "飞叶龙",
+      "number": "011",
+      "type": 5,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1083,
+      "atlasId": 5,
+      "name": "晴空雀",
+      "number": "023",
+      "type": 1,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1043,
+      "atlasId": 6,
+      "name": "闪鸣猴",
+      "number": "014",
+      "type": 2,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1053,
+      "atlasId": 6,
+      "name": "刺牙螺",
+      "number": "017",
+      "type": 3,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1063,
+      "atlasId": 6,
+      "name": "梦月兔",
+      "number": "020",
+      "type": 0,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1093,
+      "atlasId": 6,
+      "name": "械黄鸡",
+      "number": "026",
+      "type": 1,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1103,
+      "atlasId": 6,
+      "name": "艺术狐",
+      "number": "029",
+      "type": 6,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1153,
+      "atlasId": 6,
+      "name": "夜魅鼠",
+      "number": "032",
+      "type": 0,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1163,
+      "atlasId": 6,
+      "name": "雨师",
+      "number": "035",
+      "type": 1,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1173,
+      "atlasId": 6,
+      "name": "音速龙",
+      "number": "038",
+      "type": 0,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1111,
+      "atlasId": 7,
+      "name": "小圆狸",
+      "number": "049",
+      "type": 6,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1112,
+      "atlasId": 7,
+      "name": "圆周狸",
+      "number": "050",
+      "type": 6,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1113,
+      "atlasId": 7,
+      "name": "狸忍",
+      "number": "051",
+      "type": 6,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1181,
+      "atlasId": 7,
+      "name": "小胖达",
+      "number": "061",
+      "type": 5,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1182,
+      "atlasId": 7,
+      "name": "墨胖达",
+      "number": "062",
+      "type": 5,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1183,
+      "atlasId": 7,
+      "name": "胖山达",
+      "number": "063",
+      "type": 5,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1201,
+      "atlasId": 7,
+      "name": "风雀",
+      "number": "067",
+      "type": 1,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1202,
+      "atlasId": 7,
+      "name": "疾风雀",
+      "number": "068",
+      "type": 1,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1203,
+      "atlasId": 7,
+      "name": "巡风雀",
+      "number": "069",
+      "type": 1,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 2061,
+      "atlasId": 8,
+      "name": "星光星月兔",
+      "number": "070",
+      "type": 0,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2062,
+      "atlasId": 8,
+      "name": "星光探月兔",
+      "number": "071",
+      "type": 0,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2063,
+      "atlasId": 8,
+      "name": "星光梦月兔",
+      "number": "072",
+      "type": 0,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2081,
+      "atlasId": 8,
+      "name": "星光迷你雀",
+      "number": "073",
+      "type": 1,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2082,
+      "atlasId": 8,
+      "name": "星光蓝雀",
+      "number": "074",
+      "type": 1,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2083,
+      "atlasId": 8,
+      "name": "星光月明雀",
+      "number": "075",
+      "type": 1,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2211,
+      "atlasId": 8,
+      "name": "星光火火蜥",
+      "number": "076",
+      "type": 4,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2212,
+      "atlasId": 8,
+      "name": "星光火蜥蜴",
+      "number": "077",
+      "type": 4,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2213,
+      "atlasId": 8,
+      "name": "星光烈火龙",
+      "number": "078",
+      "type": 4,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2151,
+      "atlasId": 9,
+      "name": "赤星灰灰鼠",
+      "number": "079",
+      "type": 0,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2152,
+      "atlasId": 9,
+      "name": "赤星辉夜鼠",
+      "number": "080",
+      "type": 0,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2153,
+      "atlasId": 9,
+      "name": "赤星夜魅鼠",
+      "number": "081",
+      "type": 0,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1191,
+      "atlasId": 10,
+      "name": "牙牙犬",
+      "number": "064",
+      "type": 7,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1192,
+      "atlasId": 10,
+      "name": "冰牙犬",
+      "number": "065",
+      "type": 7,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1193,
+      "atlasId": 10,
+      "name": "冰霜阿尔法",
+      "number": "066",
+      "type": 7,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1211,
+      "atlasId": 10,
+      "name": "火火蜥",
+      "number": "082",
+      "type": 4,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1212,
+      "atlasId": 10,
+      "name": "火蜥蜴",
+      "number": "083",
+      "type": 4,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1213,
+      "atlasId": 10,
+      "name": "烈火龙",
+      "number": "084",
+      "type": 4,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1071,
+      "atlasId": 11,
+      "name": "小奏獭",
+      "number": "046",
+      "type": 3,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1072,
+      "atlasId": 11,
+      "name": "奏奏獭",
+      "number": "047",
+      "type": 3,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1073,
+      "atlasId": 11,
+      "name": "奏波獭",
+      "number": "048",
+      "type": 3,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1121,
+      "atlasId": 11,
+      "name": "泡泡鱼",
+      "number": "052",
+      "type": 3,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1122,
+      "atlasId": 11,
+      "name": "气泡鱼",
+      "number": "053",
+      "type": 3,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1123,
+      "atlasId": 11,
+      "name": "泡啵鱼",
+      "number": "054",
+      "type": 3,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1221,
+      "atlasId": 12,
+      "name": "种子灵",
+      "number": "085",
+      "type": 5,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1222,
+      "atlasId": 12,
+      "name": "草灵灵",
+      "number": "086",
+      "type": 5,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1223,
+      "atlasId": 12,
+      "name": "花灵",
+      "number": "087",
+      "type": 5,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 2221,
+      "atlasId": 12,
+      "name": "星光种子灵",
+      "number": "088",
+      "type": 5,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2222,
+      "atlasId": 12,
+      "name": "星光草灵灵",
+      "number": "089",
+      "type": 5,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2223,
+      "atlasId": 12,
+      "name": "星光花灵",
+      "number": "090",
+      "type": 5,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1131,
+      "atlasId": 13,
+      "name": "布布",
+      "number": "055",
+      "type": 0,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1132,
+      "atlasId": 13,
+      "name": "小布丁",
+      "number": "056",
+      "type": 0,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1133,
+      "atlasId": 13,
+      "name": "AI布丁",
+      "number": "057",
+      "type": 0,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1141,
+      "atlasId": 13,
+      "name": "巴巴",
+      "number": "058",
+      "type": 0,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1142,
+      "atlasId": 13,
+      "name": "小巴格",
+      "number": "059",
+      "type": 0,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1143,
+      "atlasId": 13,
+      "name": "AI巴格",
+      "number": "060",
+      "type": 0,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1231,
+      "atlasId": 14,
+      "name": "派派海龟",
+      "number": "091",
+      "type": 3,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1232,
+      "atlasId": 14,
+      "name": "派森海龟",
+      "number": "092",
+      "type": 3,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1233,
+      "atlasId": 14,
+      "name": "AI派森",
+      "number": "093",
+      "type": 3,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1241,
+      "atlasId": 14,
+      "name": "顽皮熊",
+      "number": "094",
+      "type": 1,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1242,
+      "atlasId": 14,
+      "name": "皮皮熊",
+      "number": "095",
+      "type": 1,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1243,
+      "atlasId": 14,
+      "name": "哈皮熊",
+      "number": "096",
+      "type": 1,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 2191,
+      "atlasId": 15,
+      "name": "炫金牙牙犬",
+      "number": "097",
+      "type": 7,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2192,
+      "atlasId": 15,
+      "name": "炫金冰牙犬",
+      "number": "098",
+      "type": 7,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2193,
+      "atlasId": 15,
+      "name": "炫金阿尔法",
+      "number": "099",
+      "type": 7,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2201,
+      "atlasId": 15,
+      "name": "炫金风雀",
+      "number": "100",
+      "type": 1,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2202,
+      "atlasId": 15,
+      "name": "炫金疾风雀",
+      "number": "101",
+      "type": 1,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2203,
+      "atlasId": 15,
+      "name": "炫金巡风雀",
+      "number": "102",
+      "type": 1,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1251,
+      "atlasId": 16,
+      "name": "芽芽牛",
+      "number": "103",
+      "type": 6,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1252,
+      "atlasId": 16,
+      "name": "春春牛",
+      "number": "104",
+      "type": 6,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1253,
+      "atlasId": 16,
+      "name": "三春牛",
+      "number": "105",
+      "type": 6,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2251,
+      "atlasId": 16,
+      "name": "幻青芽芽牛",
+      "number": "106",
+      "type": 6,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2252,
+      "atlasId": 16,
+      "name": "幻青春春牛",
+      "number": "107",
+      "type": 6,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2253,
+      "atlasId": 16,
+      "name": "幻青三春牛",
+      "number": "108",
+      "type": 6,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 3251,
+      "atlasId": 17,
+      "name": "赤星芽芽牛",
+      "number": "109",
+      "type": 6,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 3252,
+      "atlasId": 17,
+      "name": "赤星春春牛",
+      "number": "110",
+      "type": 6,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 3253,
+      "atlasId": 17,
+      "name": "赤星三春牛",
+      "number": "111",
+      "type": 6,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1261,
+      "atlasId": 18,
+      "name": "灯灯蟹",
+      "number": "112",
+      "type": 3,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1262,
+      "atlasId": 18,
+      "name": "电波蟹",
+      "number": "113",
+      "type": 3,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1271,
+      "atlasId": 18,
+      "name": "鸭蛋仔",
+      "number": "115",
+      "type": 3,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1272,
+      "atlasId": 18,
+      "name": "绿游鸭",
+      "number": "116",
+      "type": 3,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 2101,
+      "atlasId": 19,
+      "name": "闪耀涂涂狐",
+      "number": "118",
+      "type": 6,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2102,
+      "atlasId": 19,
+      "name": "闪耀涂鸦狐",
+      "number": "119",
+      "type": 6,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2103,
+      "atlasId": 19,
+      "name": "闪耀艺术狐",
+      "number": "120",
+      "type": 6,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2231,
+      "atlasId": 19,
+      "name": "卓越派派龟",
+      "number": "121",
+      "type": 3,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2232,
+      "atlasId": 19,
+      "name": "卓越派森龟",
+      "number": "122",
+      "type": 3,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 2233,
+      "atlasId": 19,
+      "name": "超级派森",
+      "number": "123",
+      "type": 3,
+      "status": 1,
+      "grade": 3
+    },
+    {
+      "id": 1281,
+      "atlasId": 20,
+      "name": "音音兔",
+      "number": "124",
+      "type": 0,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1282,
+      "atlasId": 20,
+      "name": "仙乐兔",
+      "number": "125",
+      "type": 0,
+      "status": 1,
+      "grade": 1
+    },
+    {
+      "id": 1291,
+      "atlasId": 20,
+      "name": "零",
+      "number": "127",
+      "type": 0,
+      "status": 1,
+      "grade": 2
+    },
+    {
+      "id": 1292,
+      "atlasId": 20,
+      "name": "空集",
+      "number": "128",
+      "type": 0,
+      "status": 1,
+      "grade": 2
+    }
+  ]
+}

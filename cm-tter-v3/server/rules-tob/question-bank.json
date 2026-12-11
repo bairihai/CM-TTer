@@ -1,0 +1,290 @@
+{
+  "_comment": "通天塔离线题库（含单选、判断、填空、Python操作题；操作题配置 test_datas 时可启用本机 Python 真实判题）",
+  "config": {
+    "questions_per_round": 5,
+    "pass_score": 3,
+    "default_line_id": 58,
+    "default_cur_level": 1
+  },
+  "questions": [
+    {
+      "id": 2093,
+      "name": "自定义函数-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>观察下面的程序运行后输出的结果为多少呢？</p><pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">def work():<br/>&nbsp;&nbsp;&nbsp;&nbsp;return 20<br/>print(work() + work())</code></pre>",
+      "text_tip": "注意 return 之后的语句不会执行",
+      "video_tip": "",
+      "choices": [
+        { "text": "70", "image": "", "submit_id": 1 },
+        { "text": "40", "image": "", "submit_id": 2 },
+        { "text": "100", "image": "", "submit_id": 3 },
+        { "text": "0", "image": "", "submit_id": 4 }
+      ],
+      "operation": null,
+      "yes_no": null,
+      "correct_choice_submit_id": 2,
+      "analysis": "<p>work() 每次返回 20，两个相加为 40。</p>"
+    },
+    {
+      "id": 2094,
+      "name": "列表索引-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>运行下面的程序，输出的结果是？</p><pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">a = [1, 2, 3, 4]<br/>print(a[-1])</code></pre>",
+      "text_tip": "负数索引从列表末尾开始计数",
+      "video_tip": "",
+      "choices": [
+        { "text": "1", "image": "", "submit_id": 1 },
+        { "text": "2", "image": "", "submit_id": 2 },
+        { "text": "3", "image": "", "submit_id": 3 },
+        { "text": "4", "image": "", "submit_id": 4 }
+      ],
+      "operation": null,
+      "yes_no": null,
+      "correct_choice_submit_id": 4,
+      "analysis": "<p>a[-1] 表示列表的最后一个元素，即 4。</p>"
+    },
+    {
+      "id": 2095,
+      "name": "for循环-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>运行下面的程序，输出的结果是？</p><pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">for i in range(3):<br/>&nbsp;&nbsp;&nbsp;&nbsp;print(i, end='')</code></pre>",
+      "text_tip": "range(3) 产生 0, 1, 2；end=\"\" 表示不换行",
+      "video_tip": "",
+      "choices": [
+        { "text": "012", "image": "", "submit_id": 1 },
+        { "text": "123", "image": "", "submit_id": 2 },
+        { "text": "0123", "image": "", "submit_id": 3 },
+        { "text": "3", "image": "", "submit_id": 4 }
+      ],
+      "operation": null,
+      "yes_no": null,
+      "correct_choice_submit_id": 1,
+      "analysis": "<p>range(3) 生成 0,1,2，end=\"\" 让输出不换行，结果为 012。</p>"
+    },
+    {
+      "id": 2096,
+      "name": "字符串乘法-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>运行下面的程序，输出的结果是？</p><pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">print(\"hello\" * 2)</code></pre>",
+      "text_tip": "字符串 * 整数 表示重复拼接",
+      "video_tip": "",
+      "choices": [
+        { "text": "hellohello", "image": "", "submit_id": 1 },
+        { "text": "hello2", "image": "", "submit_id": 2 },
+        { "text": "hello*2", "image": "", "submit_id": 3 },
+        { "text": "2hello", "image": "", "submit_id": 4 }
+      ],
+      "operation": null,
+      "yes_no": null,
+      "correct_choice_submit_id": 1,
+      "analysis": "<p>字符串乘以整数 n 表示重复拼接 n 次。</p>"
+    },
+    {
+      "id": 2097,
+      "name": "条件判断-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>运行下面的程序，输出的结果是？</p><pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">x = 5<br/>if x &gt; 3:<br/>&nbsp;&nbsp;&nbsp;&nbsp;print(\"A\")<br/>else:<br/>&nbsp;&nbsp;&nbsp;&nbsp;print(\"B\")</code></pre>",
+      "text_tip": "注意 if 条件是否成立",
+      "video_tip": "",
+      "choices": [
+        { "text": "A", "image": "", "submit_id": 1 },
+        { "text": "B", "image": "", "submit_id": 2 },
+        { "text": "AB", "image": "", "submit_id": 3 },
+        { "text": "无输出", "image": "", "submit_id": 4 }
+      ],
+      "operation": null,
+      "yes_no": null,
+      "correct_choice_submit_id": 1,
+      "analysis": "<p>5 &gt; 3 成立，执行 if 分支，输出 A。</p>"
+    },
+    {
+      "id": 2098,
+      "name": "幂运算-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>运行下面的程序，输出的结果是？</p><pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">print(2 ** 3)</code></pre>",
+      "text_tip": "** 表示幂运算",
+      "video_tip": "",
+      "choices": [
+        { "text": "6", "image": "", "submit_id": 1 },
+        { "text": "8", "image": "", "submit_id": 2 },
+        { "text": "9", "image": "", "submit_id": 3 },
+        { "text": "5", "image": "", "submit_id": 4 }
+      ],
+      "operation": null,
+      "yes_no": null,
+      "correct_choice_submit_id": 2,
+      "analysis": "<p>** 是幂运算符，2 ** 3 = 8。</p>"
+    },
+    {
+      "id": 2099,
+      "name": "len函数-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>运行下面的程序，输出的结果是？</p><pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">print(len(\"源码精灵\"))</code></pre>",
+      "text_tip": "len 返回字符串的字符数",
+      "video_tip": "",
+      "choices": [
+        { "text": "4", "image": "", "submit_id": 1 },
+        { "text": "8", "image": "", "submit_id": 2 },
+        { "text": "2", "image": "", "submit_id": 3 },
+        { "text": "12", "image": "", "submit_id": 4 }
+      ],
+      "operation": null,
+      "yes_no": null,
+      "correct_choice_submit_id": 1,
+      "analysis": "<p>len() 返回字符个数，\"源码精灵\" 共 4 个字符。</p>"
+    },
+    {
+      "id": 2100,
+      "name": "字典访问-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>运行下面的程序，输出的结果是？</p><pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">d = {\"apple\": 3, \"banana\": 5}<br/>print(d[\"banana\"])</code></pre>",
+      "text_tip": "字典通过键访问对应的值",
+      "video_tip": "",
+      "choices": [
+        { "text": "3", "image": "", "submit_id": 1 },
+        { "text": "5", "image": "", "submit_id": 2 },
+        { "text": "banana", "image": "", "submit_id": 3 },
+        { "text": "8", "image": "", "submit_id": 4 }
+      ],
+      "operation": null,
+      "yes_no": null,
+      "correct_choice_submit_id": 2,
+      "analysis": "<p>字典通过键访问值，d[\"banana\"] 返回 5。</p>"
+    },
+    {
+      "id": 2101,
+      "name": "列表切片-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>运行下面代码，输出的结果是？</p><pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">a = [10, 20, 30, 40]<br/>print(a[1:3])</code></pre>",
+      "text_tip": "切片左闭右开",
+      "video_tip": "",
+      "choices": [
+        { "text": "[10, 20]", "image": "", "submit_id": 1 },
+        { "text": "[20, 30]", "image": "", "submit_id": 2 },
+        { "text": "[20, 30, 40]", "image": "", "submit_id": 3 },
+        { "text": "[30, 40]", "image": "", "submit_id": 4 }
+      ],
+      "operation": null,
+      "yes_no": null,
+      "correct_choice_submit_id": 2,
+      "analysis": "<p>a[1:3] 取出索引 1 和 2 的元素，即 [20, 30]。</p>"
+    },
+    {
+      "id": 2102,
+      "name": "集合去重-1",
+      "type": { "id": 1, "name": "单项选择题" },
+      "raw_description": "<p>运行下面代码，输出的结果是？</p><pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">print(len(set([2, 2, 3, 5, 5])))</code></pre>",
+      "text_tip": "set() 会自动去重",
+      "video_tip": "",
+      "choices": [
+        { "text": "5", "image": "", "submit_id": 1 },
+        { "text": "4", "image": "", "submit_id": 2 },
+        { "text": "3", "image": "", "submit_id": 3 },
+        { "text": "2", "image": "", "submit_id": 4 }
+      ],
+      "operation": null,
+      "yes_no": null,
+      "correct_choice_submit_id": 3,
+      "analysis": "<p>去重后为 {2, 3, 5}，长度是 3。</p>"
+    },
+    {
+      "id": 2201,
+      "name": "变量命名规则-判断",
+      "type": { "id": 6, "name": "判断题" },
+      "raw_description": "<p>在 Python 中，变量名可以以数字开头，例如 <code>2cat = 10</code> 是合法的。</p>",
+      "text_tip": "变量名只能以字母或下划线开头",
+      "video_tip": "",
+      "choices": null,
+      "operation": null,
+      "yes_no": [
+        { "text": "正确", "submit_id": 1 },
+        { "text": "错误", "submit_id": 2 }
+      ],
+      "correct_yesno_submit_id": 2,
+      "analysis": "<p>错误。Python 标识符不能以数字开头。</p>"
+    },
+    {
+      "id": 2301,
+      "name": "整除运算-填空",
+      "type": { "id": 20, "name": "填空题" },
+      "raw_description": "<p>在 Python 中，表达式 <code>15 // 4</code> 的计算结果是 ______ 。</p>",
+      "text_tip": "// 为向下取整除法",
+      "video_tip": "",
+      "choices": null,
+      "operation": null,
+      "yes_no": null,
+      "correct_blank_answer": "3",
+      "analysis": "<p>15 除以 4 商 3 余 3，因此 15 // 4 = 3。</p>"
+    },
+    {
+      "id": 2941,
+      "name": "实验数据-1（切圆区域）",
+      "type": { "id": 10, "name": "Python操作题" },
+      "raw_description": "<p>猫老祖给了编程猫一个圆圈并给了他 X 根木棍，这些木棍都可以在圆圈内相交且没有任意三根木棍交于一点，那么编程猫最多可以将这个圆圈分成几个区域呢？</p>",
+      "text_tip": "使用 1 + n*(n+1)//2 通项公式",
+      "video_tip": "",
+      "choices": null,
+      "operation": {
+        "input_format": "一个整数 X。",
+        "output_format": "一个整数，即最多可以分成的区域。",
+        "example_datas": [
+          { "input": "2", "output": "4" }
+        ],
+        "test_datas": [
+          { "input": "0", "output": "1" },
+          { "input": "2", "output": "4" },
+          { "input": "5", "output": "16" }
+        ],
+        "template_source_code": "x = int(input())\n"
+      },
+      "yes_no": null,
+      "analysis": "<pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">X = int(input())<br/>print(1 + X * (X + 1) // 2)</code></pre>"
+    },
+    {
+      "id": 2942,
+      "name": "字符统计-2（测量长度）",
+      "type": { "id": 10, "name": "Python操作题" },
+      "raw_description": "<p>输入一行字符串，请输出该字符串包含的字符个数。</p>",
+      "text_tip": "使用 input() 读取一行，用 len() 计算长度",
+      "video_tip": "",
+      "choices": null,
+      "operation": {
+        "input_format": "一行非空字符串。",
+        "output_format": "一个整数，表示字符个数。",
+        "example_datas": [
+          { "input": "codemao", "output": "7" }
+        ],
+        "test_datas": [
+          { "input": "codemao", "output": "7" },
+          { "input": "hello world", "output": "11" }
+        ],
+        "template_source_code": "s = input()\n"
+      },
+      "yes_no": null,
+      "analysis": "<pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">s = input()<br/>print(len(s))</code></pre>"
+    },
+    {
+      "id": 2943,
+      "name": "两数之和-3（基础累加）",
+      "type": { "id": 10, "name": "Python操作题" },
+      "raw_description": "<p>输入两行整数 A 和 B，输出 A + B 的值。</p>",
+      "text_tip": "用两次 int(input()) 读取两个整数",
+      "video_tip": "",
+      "choices": null,
+      "operation": {
+        "input_format": "第一行整数 A，第二行整数 B。",
+        "output_format": "一个整数，表示 A + B。",
+        "example_datas": [
+          { "input": "3\n5", "output": "8" }
+        ],
+        "test_datas": [
+          { "input": "3\n5", "output": "8" },
+          { "input": "-4\n10", "output": "6" }
+        ],
+        "template_source_code": "a = int(input())\nb = int(input())\n"
+      },
+      "yes_no": null,
+      "analysis": "<pre data-lang=\"python\" class=\"lang-python\"><code class=\"lang-python\">a = int(input())<br/>b = int(input())<br/>print(a + b)</code></pre>"
+    }
+  ]
+}

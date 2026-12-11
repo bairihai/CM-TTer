@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CM-TTer · 源码精灵本地私服</title>
+<meta name="description" content="编程猫「源码精灵」的本地私服 / 离线客户端。基于 Electron 在本地启动 HTTP 服务器，接管游戏客户端全部网络请求，核心 API 由内置私服返回自定义数据，配合虚拟时间绕过防沉迷。" />
+<style>
+  :root {
+    --bg: #0f1419;
+    --bg-soft: #1a2028;
+    --card: #1e2630;
+    --border: #2a3441;
+    --text: #e6e9ef;
+    --muted: #8b95a5;
+    --muted-2: #6b7280;
+    --accent: #f5b942;
+    --accent-2: #4ec9b0;
+    --accent-3: #c678dd;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent-2); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  /* Hero */
+  .hero {
+    padding: 96px 0 64px;
+    text-align: center;
+    background:
+      radial-gradient(circle at 20% 0%, rgba(245, 185, 66, 0.12), transparent 40%),
+      radial-gradient(circle at 80% 30%, rgba(78, 201, 176, 0.10), transparent 40%);
+    border-bottom: 1px solid var(--border);
+  }
+  .badge {
+    display: inline-block;
+    padding: 4px 12px;
+    font-size: 12px;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    margin-bottom: 24px;
+    letter-spacing: 0.5px;
+  }
+  h1 {
+    font-size: clamp(36px, 6vw, 64px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .tagline {
+    font-size: clamp(16px, 2.2vw, 20px);
+    color: var(--muted);
+    max-width: 640px;
+    margin: 0 auto 32px;
+  }
+  .cta-group { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-block;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 15px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #1a1206;
+  }
+  .btn-primary:hover {
+    text-decoration: none;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(245, 185, 66, 0.3);
+  }
+  .btn-secondary {
+    background: var(--bg-soft);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover {
+    text-decoration: none;
+    border-color: var(--accent-2);
+    color: var(--accent-2);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid transparent;
+  }
+  .btn-ghost:hover {
+    text-decoration: none;
+    color: var(--text);
+  }
+  .hero-doc {
+    margin-top: 24px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .hero-doc a { color: var(--accent-2); }
+
+  /* Sections */
+  section { padding: 72px 0; border-bottom: 1px solid var(--border); }
+  .section-title {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    text-align: center;
+  }
+  .section-subtitle {
+    text-align: center;
+    color: var(--muted);
+    margin-bottom: 48px;
+    font-size: 15px;
+  }
+
+  /* Ends grid */
+  .ends-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+  }
+  .end-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+  .end-card:hover { border-color: var(--accent); transform: translateY(-4px); }
+  .end-card .tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-bottom: 12px;
+    letter-spacing: 0.5px;
+  }
+  .tag-primary { background: rgba(245, 185, 66, 0.15); color: var(--accent); }
+  .tag-active { background: rgba(78, 201, 176, 0.15); color: var(--accent-2); }
+  .tag-planned { background: rgba(139, 149, 165, 0.15); color: var(--muted); }
+  .end-card h3 { font-size: 18px; margin-bottom: 6px; }
+  .end-card .stack { color: var(--muted); font-size: 13px; margin-bottom: 12px; font-family: ui-monospace, monospace; }
+  .end-card p { font-size: 14px; color: var(--muted); }
+
+  /* Modules */
+  .modules-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .module {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent-2);
+    border-radius: var(--radius);
+    padding: 20px;
+    transition: border-left-color 0.2s ease;
+  }
+  .module:hover { border-left-color: var(--accent); }
+  .module .icon { font-size: 24px; margin-bottom: 8px; display: block; }
+  .module h4 { font-size: 16px; margin-bottom: 6px; }
+  .module p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .module .tags { margin-top: 10px; font-size: 12px; color: var(--accent-2); font-family: ui-monospace, monospace; }
+
+  /* Quick start */
+  .qs-grid { display: grid; gap: 16px; max-width: 820px; margin: 0 auto; }
+  .qs-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .qs-header {
+    padding: 12px 20px;
+    background: var(--bg-soft);
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .qs-header .dot { color: var(--muted); font-family: ui-monospace, monospace; font-size: 12px; }
+  pre {
+    margin: 0;
+    padding: 16px 20px;
+    overflow-x: auto;
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--bg);
+  }
+  pre .c { color: var(--muted); }
+  pre .k { color: var(--accent); }
+  pre .s { color: var(--accent-2); }
+
+  /* Footer */
+  footer {
+    padding: 40px 0;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  footer .links { margin-bottom: 16px; display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+  footer .author { font-size: 13px; }
+  footer .links .mirror { color: var(--muted-2); }
+  @media (max-width: 640px) {
+    .hero { padding: 64px 0 48px; }
+    section { padding: 48px 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="container">
+    <span class="badge">v2.0.0 · PRIVATE SERVER · OFFLINE CLIENT</span>
+    <h1>CM-TTer</h1>
+    <p class="tagline">编程猫「源码精灵」与「通天塔」的双品牌本地开源私服 / 离线客户端。<br/>全玩法状态机本地闭环、支持通天塔 Python 沙箱真实判题，配合虚拟时间绕过防沉迷。</p>
+    <div class="cta-group">
+      <a class="btn btn-primary" href="https://github.com/bairihai/CM-TTer" target="_blank" rel="noopener">GitHub 仓库</a>
+      <a class="btn btn-secondary" href="#modules">功能矩阵</a>
+      <a class="btn btn-ghost" href="#quickstart">快速上手</a>
+    </div>
+    <div class="hero-doc">
+      📄 完整文档见仓库 <a href="https://github.com/bairihai/CM-TTer/blob/main/README.md" target="_blank" rel="noopener">README.md</a> · MIT 开源协议
+    </div>
+  </div>
+</header>
+
+<section id="ends">
+  <div class="container">
+    <h2 class="section-title">四端总览</h2>
+    <p class="section-subtitle">单一私服通道，四种使用形态，全部集中在 cm-tter-v3/ 内</p>
+    <div class="ends-grid">
+      <div class="end-card">
+        <span class="tag tag-primary">主力</span>
+        <h3>Electron 桌面应用</h3>
+        <div class="stack">Electron 25.9.8</div>
+        <p>主进程启动本地 HTTP 服务器，控制面板与游戏窗口双窗口协作，是默认且推荐的使用方式。</p>
+      </div>
+      <div class="end-card">
+        <span class="tag tag-active">可选</span>
+        <h3>独立 HTTP 服务器</h3>
+        <div class="stack">Node.js 原生 http</div>
+        <p>standalone.js 模式，跳过 Electron 窗口，仅暴露 HTTP 接口与纯 HTTP 面板，适合脚本化场景。</p>
+      </div>
+      <div class="end-card">
+        <span class="tag tag-active">配套</span>
+        <h3>控制面板</h3>
+        <div class="stack">原生 HTML + 内联 CSS</div>
+        <p>可视化查看私服状态、缓存占用、请求日志、mock 规则，支持随时清缓存、重载规则、启停服务器。</p>
+      </div>
+      <div class="end-card">
+        <span class="tag tag-active">注入</span>
+        <h3>游戏窗口 preload</h3>
+        <div class="stack">preload.js 注入</div>
+        <p>在页面脚本执行前注入虚拟时间逻辑，绕过家长防沉迷与游戏统一防沉迷，并修补 WebGL 图片跨源。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="modules">
+  <div class="container">
+    <h2 class="section-title">功能矩阵</h2>
+    <p class="section-subtitle">双品牌完整闭环 · 零外部服务端依赖 · 离线可用</p>
+    <div class="modules-grid">
+      <div class="module">
+        <span class="icon">🐾</span>
+        <h4>源码精灵全玩法私服</h4>
+        <p>覆盖养成互动、官方 1–40 级升级进化、全 80 关探险结算、15 种源码蛋概率池、40 件家具合成、商店、签到、邮件、兑换码与 NPC 好友串门。</p>
+        <div class="tags">game-server.js · game-data.json · save.json</div>
+      </div>
+      <div class="module">
+        <span class="icon">🗼</span>
+        <h4>通天塔私服 + Python 判题</h4>
+        <p>支持 4 条探索路线 × 35 关动态推进与宝箱发奖，单选/判断/填空/Python 操作题全覆盖，自动调用本机 Python 受限沙箱真实判题。</p>
+        <div class="tags">game-server-tob.js · -I sandbox · save-tob.json</div>
+      </div>
+      <div class="module">
+        <span class="icon">📦</span>
+        <h4>离线自动缓存</h4>
+        <p>首次联机自动缓存静态前端资源与配置，之后断网也能流畅运行，缓存命中直接返回并动态修补跨域与 iframe 通信。</p>
+        <div class="tags">cache · .cache + .headers.json</div>
+      </div>
+      <div class="module">
+        <span class="icon">⏰</span>
+        <h4>防沉迷虚拟时间</h4>
+        <p>preload 在游戏脚本前注入虚拟时间偏移量，覆盖 Date 与 performance.now()，让时间持续自然流动而非冻结。</p>
+        <div class="tags">CM_VTIME_MODE · next-sunday-2030</div>
+      </div>
+      <div class="module">
+        <span class="icon">🎛️</span>
+        <h4>控制面板与 GM 工具</h4>
+        <p>支持双品牌热切换、结构化存档编辑、全图鉴点亮、秒完探险、秒孵源码蛋、解锁全家具、清缓存与请求日志排查。</p>
+        <div class="tags">/__panel · /api/gm/* · npm test</div>
+      </div>
+      <div class="module">
+        <span class="icon">🎥</span>
+        <h4>脱敏录制与兜底</h4>
+        <p>直连通道自动过滤静态资源与敏感鉴权头录制 JSON API；私服通道未命中端点本地安全兜底，永不挂起超时。</p>
+        <div class="tags">recorder · /d/ 通道 · catch-all</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="quickstart">
+  <div class="container">
+    <h2 class="section-title">快速上手</h2>
+    <p class="section-subtitle">三步启动 · 默认走私服通道 · 监听 127.0.0.1:28553</p>
+    <div class="qs-grid">
+      <div class="qs-item">
+        <div class="qs-header">
+          <span>1. 获取代码</span>
+          <span class="dot">git · 任意终端</span>
+        </div>
+<pre><span class="c"># 主仓库（GitHub）</span>
+<span class="k">git</span> clone https://github.com/bairihai/CM-TTer.git
+<span class="k">cd</span> CM-TTer/cm-tter-v3
+
+<span class="c"># 镜像（Gitee，国内速度更快）</span>
+<span class="k">git</span> clone https://gitee.com/bairihai/cm-tter.git</pre>
+      </div>
+      <div class="qs-item">
+        <div class="qs-header">
+          <span>2. Electron 桌面应用（推荐）</span>
+          <span class="dot">node + npm</span>
+        </div>
+<pre><span class="c"># 安装 Electron 依赖并启动</span>
+<span class="k">cd</span> cm-tter-v3
+npm install
+npm start
+
+<span class="c"># 启动后：</span>
+<span class="c"># 1. 控制面板自动打开（私服未运行时显示离线提示页）</span>
+<span class="c"># 2. 在面板中点击「启动私服」</span>
+<span class="c"># 3. 点击「打开游戏」</span></pre>
+      </div>
+      <div class="qs-item">
+        <div class="qs-header">
+          <span>3. 独立服务器（无 Electron 窗口）</span>
+          <span class="dot">node</span>
+        </div>
+<pre><span class="c"># 直接运行 standalone.js</span>
+<span class="k">cd</span> cm-tter-v3
+node standalone.js
+
+<span class="c"># 纯 HTTP 面板：</span>
+<span class="c"># http://127.0.0.1:28553/__private_panel</span></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="links">
+      <a href="https://github.com/bairihai/CM-TTer/blob/main/README.md">项目文档</a>
+      <a href="https://github.com/bairihai/CM-TTer/blob/main/LICENSE">MIT 协议</a>
+      <a href="https://github.com/bairihai/CM-TTer">GitHub 仓库</a>
+    </div>
+    <div class="author">CM-TTer v2.0.0 · 作者：白日海 · MIT License</div>
+  </div>
+</footer>
+
+</body>
+</html>

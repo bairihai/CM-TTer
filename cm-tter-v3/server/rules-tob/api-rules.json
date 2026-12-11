@@ -1,0 +1,47 @@
+[
+  {
+    "id": "manual_tob_notice_config",
+    "match": { "method": "GET", "url": "/notice/config_url" },
+    "status": 200,
+    "body": { "exist": false, "url": null }
+  },
+  {
+    "id": "manual_tob_config",
+    "match": { "method": "GET", "url": "/config" },
+    "status": 200,
+    "body": {
+      "api": { "host": "https://api.codemao.cn", "port": "443", "tob": "https://tob-api.codemao.cn" },
+      "host": { "whitepaw": "https://www.codemao.cn" }
+    }
+  },
+  {
+    "id": "manual_tob_website_configs",
+    "match": { "method": "GET", "url": "/tob/website/configs" },
+    "status": 200,
+    "body": []
+  },
+  {
+    "id": "manual_tob_website_resources",
+    "match": { "method": "GET", "url": "/tob/website/resources" },
+    "status": 200,
+    "body": []
+  },
+  {
+    "id": "manual_tob_captcha_rule",
+    "match": { "method": "POST", "url": "/captcha/rule" },
+    "status": 200,
+    "body": { "rule": "DEFAULT", "appid": "", "ticket": "offline-captcha-ticket" }
+  },
+  {
+    "id": "manual_tob_cityjson",
+    "match": { "method": "GET", "url": "/cityjson" },
+    "status": 200,
+    "body": "var returnCitySN = {\"cip\": \"127.0.0.1\", \"cid\": \"00\", \"cname\": \"本地私服\"};"
+  },
+  {
+    "id": "manual_tob_block_analytics",
+    "match": { "method": "POST", "url": "/v1/rgstr" },
+    "status": 200,
+    "body": { "success": true }
+  }
+]

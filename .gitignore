@@ -1,0 +1,51 @@
+# 依赖与构建产物
+node_modules/
+dev-user-data/
+.uploads/
+.trae/
+.vscode/
+cm-tter-v3/.trae/
+
+# 运行时缓存、个人存档与日志（禁止入库）
+log/
+logs/
+mock/
+_archive/
+cm-tter-v3/server/cache/
+cm-tter-v3/server/cache-tob/
+cm-tter-v3/.electron-data/
+cm-tter-v3/server/save.json
+cm-tter-v3/server/save-tob.json
+
+# 抓包与录制原始数据（含真实接口响应与凭据，禁止入库）
+*.har
+*.farx
+*.saz
+cm-tter-v3/server/rules/recording-session.json
+cm-tter-v3/server/rules/api-contracts.json
+cm-tter-v3/server/rules/api-flow.json
+cm-tter-v3/server/rules/adventure-capture.json
+cm-tter-v3/server/rules-tob/api-contracts.json
+cm-tter-v3/server/rules-tob/build-question-bank.js
+
+# 个人笔记与历史草稿
+vibe-coding.md
+readme-project.md
+readme/readme-project.md
+readme/vibe-coding.md
+readme/研究文章.md
+readme/通天塔抓包/
+readme/基本用户信息规则/
+readme/限定精灵相关规则/
+readme/Codemao-trainer-go*/
+readme/download.png
+readme/https___*
+
+# 历史 v1 遗留根文件（仅忽略根目录，保留 cm-tter-v3/ 内对应文件）
+/electron-main.js
+/preload.js
+/package.json
+/package-lock.json
+/test-electron-init.js
+/renderer/
+/tools/

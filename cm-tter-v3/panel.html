@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>源码精灵 v3</title>
+<style>
+  :root { --bg:#f6f8fa; --card-bg:#fff; --card-bg-alt:#fafbfc; --text:#24292e; --text-muted:#586069; --border:#e1e4e8; --border-strong:#d1d5da; --hover-bg:#f3f4f6; --table-border:#f0f0f0; --code-bg:#f6f8fa; --link:#0366d6; --green:#2ea44f; --green-hover:#2c974b; --red:#d73a49; --red-hover:#cb2431; --yellow:#d1a015; --orange:#e36209; --purple:#8250df; --blue:#0366d6; --gray:#57606a; --shadow:0 1px 3px rgba(0,0,0,0.08); }
+  [data-theme="dark"] { --bg:#0d1117; --card-bg:#161b22; --card-bg-alt:#1c2128; --text:#e6edf3; --text-muted:#8b949e; --border:#30363d; --border-strong:#484f58; --hover-bg:#21262d; --table-border:#21262d; --code-bg:#161b22; --link:#58a6ff; --green:#3fb950; --green-hover:#46c759; --red:#f85149; --red-hover:#da3633; --yellow:#d29922; --orange:#db6d28; --purple:#bc8cff; --blue:#58a6ff; --gray:#8b949e; --shadow:0 1px 3px rgba(0,0,0,0.4); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme]) { --bg:#0d1117; --card-bg:#161b22; --card-bg-alt:#1c2128; --text:#e6edf3; --text-muted:#8b949e; --border:#30363d; --border-strong:#484f58; --hover-bg:#21262d; --table-border:#21262d; --code-bg:#161b22; --link:#58a6ff; --green:#3fb950; --green-hover:#46c759; --red:#f85149; --red-hover:#da3633; --yellow:#d29922; --orange:#db6d28; --purple:#bc8cff; --blue:#58a6ff; --gray:#8b949e; --shadow:0 1px 3px rgba(0,0,0,0.4); } }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; margin:0; padding:0; background:var(--bg); color:var(--text); font-size:14px; line-height:1.5; }
+  .topbar { display:flex; align-items:center; justify-content:space-between; padding:12px 24px; background:var(--card-bg); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:100; box-shadow:var(--shadow); }
+  .topbar .brand { font-size:16px; font-weight:600; display:flex; align-items:center; gap:10px; }
+  .topbar .brand .logo { font-size:20px; }
+  .topbar .actions { display:flex; align-items:center; gap:10px; }
+  .theme-switch { display:inline-flex; border:1px solid var(--border-strong); border-radius:6px; overflow:hidden; font-size:12px; }
+  .theme-switch button { min-width:auto; padding:4px 10px; border:none; border-radius:0; background:var(--card-bg); color:var(--text-muted); cursor:pointer; }
+  .theme-switch button:hover { background:var(--hover-bg); }
+  .theme-switch button.active { background:var(--hover-bg); color:var(--text); font-weight:600; }
+  .tabs { display:flex; gap:0; background:var(--card-bg); border-bottom:1px solid var(--border); padding:0 24px; overflow-x:auto; position:sticky; top:53px; z-index:99; }
+  .tab { padding:12px 18px; cursor:pointer; border:none; background:none; color:var(--text-muted); font-size:13px; border-bottom:2px solid transparent; white-space:nowrap; display:flex; align-items:center; gap:6px; font-family:inherit; }
+  .tab:hover { color:var(--text); background:var(--hover-bg); }
+  .tab.active { color:var(--text); border-bottom-color:var(--green); font-weight:600; }
+  .tab .icon { font-size:15px; }
+  .main { padding:20px 24px; max-width:1200px; margin:0 auto; }
+  .tab-pane { display:none; }
+  .tab-pane.active { display:block; }
+  .card { background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:16px 18px; margin-bottom:16px; box-shadow:var(--shadow); }
+  .card h2 { font-size:15px; margin:0 0 12px 0; color:var(--text); display:flex; align-items:center; gap:8px; }
+  .card h2 .icon { font-size:17px; }
+  .card .desc { color:var(--text-muted); font-size:12px; margin-bottom:12px; line-height:1.6; }
+  .btn { padding:7px 14px; border:1px solid var(--border-strong); background:var(--card-bg); color:var(--text); border-radius:6px; cursor:pointer; font-size:13px; font-family:inherit; display:inline-flex; align-items:center; gap:5px; transition:all 0.15s; }
+  .btn:hover { background:var(--hover-bg); border-color:var(--text-muted); }
+  .btn.primary { background:var(--green); color:#fff; border-color:var(--green); }
+  .btn.primary:hover { background:var(--green-hover); }
+  .btn.danger { color:var(--red); border-color:var(--red); }
+  .btn.danger:hover { background:rgba(215,58,73,0.08); }
+  .btn.warning { background:var(--red); color:#fff; border-color:var(--red); }
+  .btn.warning:hover { background:var(--red-hover); }
+  .btn.small { padding:4px 10px; font-size:12px; }
+  .btn:disabled { opacity:0.5; cursor:not-allowed; }
+  input[type="text"], input[type="datetime-local"], textarea, select { background:var(--card-bg); color:var(--text); border:1px solid var(--border-strong); border-radius:4px; padding:5px 10px; font-size:13px; font-family:inherit; }
+  textarea { width:100%; font-family:Menlo,Consolas,monospace; font-size:12px; resize:vertical; }
+  label { color:var(--text); }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  .row:last-child { margin-bottom:0; }
+  .status-line { display:flex; align-items:center; gap:10px; padding:10px 14px; background:var(--card-bg-alt); border-radius:6px; margin-bottom:12px; font-size:13px; }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--text-muted); flex-shrink:0; }
+  .dot.online { background:var(--green); box-shadow:0 0 6px var(--green); }
+  .dot.offline { background:var(--red); }
+  .dot.recording { background:var(--red); animation:pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+  .mode-group { display:flex; gap:12px; padding:12px; background:var(--card-bg-alt); border-radius:6px; }
+  .mode-option { flex:1; padding:10px 14px; border:2px solid var(--border); border-radius:6px; cursor:pointer; transition:all 0.15s; background:var(--card-bg); }
+  .mode-option:hover { border-color:var(--text-muted); }
+  .mode-option.selected { border-color:var(--green); background:rgba(46,164,79,0.05); }
+  .mode-option input { display:none; }
+  .mode-option .title { font-weight:600; font-size:13px; margin-bottom:2px; }
+  .mode-option .sub { font-size:11px; color:var(--text-muted); }
+  .flow-guide { display:flex; flex-direction:column; gap:10px; }
+  .flow-step { display:flex; align-items:flex-start; gap:12px; padding:10px 12px; background:var(--card-bg-alt); border-left:3px solid var(--green); border-radius:0 6px 6px 0; font-size:13px; }
+  .flow-step .num { width:22px; height:22px; background:var(--green); color:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; flex-shrink:0; }
+  .flow-step .content { flex:1; }
+  .flow-step .content b { color:var(--text); }
+  .flow-step .content code { background:var(--code-bg); padding:1px 5px; border-radius:3px; font-size:12px; }
+  .flow-step .arrow { color:var(--text-muted); margin:0 2px; }
+  .tag { display:inline-block; padding:1px 7px; border-radius:10px; font-size:11px; color:#fff; margin-right:4px; }
+  .tag.mock{background:var(--green);} .tag.local{background:var(--blue);} .tag.proxy{background:var(--orange);} .tag.cache{background:var(--gray);} .tag.error{background:var(--red);} .tag.game-server{background:var(--purple);} .tag.catch-all{background:var(--yellow);} .tag.direct{background:var(--gray);}
+  .data-table { width:100%; border-collapse:collapse; font-size:12px; }
+  .data-table th { background:var(--card-bg-alt); padding:8px 10px; text-align:left; border-bottom:1px solid var(--border); font-weight:600; color:var(--text); }
+  .data-table td { padding:6px 10px; border-bottom:1px solid var(--table-border); color:var(--text); }
+  .data-table tr:hover td { background:var(--hover-bg); }
+  .data-table .yes { color:var(--green); } .data-table .no { color:var(--red); }
+  pre.log-box { margin:0; padding:12px; background:var(--code-bg); border-radius:6px; font-size:11px; font-family:Menlo,Consolas,monospace; white-space:pre-wrap; word-break:break-all; max-height:500px; overflow:auto; border:1px solid var(--border); color:var(--text); }
+  code { background:var(--code-bg); padding:1px 5px; border-radius:3px; font-size:12px; color:var(--text); }
+  .collapse { margin-bottom:12px; border:1px solid var(--border); border-radius:6px; overflow:hidden; }
+  .collapse>.head { padding:10px 14px; cursor:pointer; background:var(--card-bg); display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:600; user-select:none; }
+  .collapse>.head:hover { background:var(--hover-bg); }
+  .collapse>.head .toggle { font-size:11px; color:var(--text-muted); font-weight:normal; }
+  .collapse>.body { display:none; padding:14px; border-top:1px solid var(--border); background:var(--card-bg-alt); }
+  .collapse.open>.body { display:block; }
+  .hint { color:var(--text-muted); font-size:11px; }
+  .msg { font-size:11px; color:var(--text-muted); }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:12px; }
+  .stat { padding:10px 12px; background:var(--card-bg-alt); border:1px solid var(--border); border-radius:6px; }
+  .stat .label { font-size:11px; color:var(--text-muted); margin-bottom:2px; }
+  .stat .value { font-size:16px; font-weight:600; color:var(--text); }
+  #brand-switch { font-size:14px; font-weight:600; }
+  #brand-switch:hover { background:var(--hover-bg); }
+  /* README 渲染区 */
+  .readme-content { padding:14px 16px; font-size:13px; line-height:1.65; color:var(--text); max-height:600px; overflow:auto; }
+  .readme-content h1, .readme-content h2, .readme-content h3, .readme-content h4, .readme-content h5, .readme-content h6 { margin:18px 0 8px; font-weight:600; line-height:1.3; }
+  .readme-content h1 { font-size:22px; padding-bottom:8px; border-bottom:1px solid var(--border); }
+  .readme-content h2 { font-size:18px; padding-bottom:6px; border-bottom:1px solid var(--border); }
+  .readme-content h3 { font-size:15px; }
+  .readme-content h4 { font-size:14px; }
+  .readme-content p { margin:8px 0; }
+  .readme-content ul, .readme-content ol { margin:8px 0; padding-left:24px; }
+  .readme-content li { margin:3px 0; }
+  .readme-content code { background:var(--code-bg); padding:1px 6px; border-radius:3px; font-size:12px; font-family:Menlo,Consolas,monospace; }
+  .readme-content pre { background:var(--code-bg); padding:12px; border-radius:6px; overflow:auto; border:1px solid var(--border); margin:10px 0; }
+  .readme-content pre code { background:none; padding:0; font-size:12px; }
+  .readme-content blockquote { margin:10px 0; padding:6px 14px; border-left:3px solid var(--border-strong); color:var(--text-muted); background:var(--card-bg-alt); border-radius:0 4px 4px 0; }
+  .readme-content hr { border:none; border-top:1px solid var(--border); margin:14px 0; }
+  .readme-content a { color:var(--link); text-decoration:none; }
+  .readme-content a:hover { text-decoration:underline; }
+  .readme-content table { border-collapse:collapse; margin:10px 0; font-size:12px; }
+  .readme-content th, .readme-content td { border:1px solid var(--border); padding:5px 10px; text-align:left; }
+  .readme-content th { background:var(--card-bg-alt); font-weight:600; }
+  .readme-content img { max-width:100%; }
+  .readme-content .anchor { color:var(--text-muted); font-weight:normal; margin-left:6px; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <span class="logo" id="brand-logo">🎮</span>
+      <select id="brand-switch" title="切换服务" style="font: inherit; border: 1px solid var(--border-strong); border-radius: 4px; padding: 3px 8px; background: var(--card-bg); color: var(--text); cursor: pointer;">
+        <option value="">加载中…</option>
+      </select>
+    </div>
+    <div class="actions">
+      <span class="theme-switch">
+        <button data-theme-set="light">浅</button>
+        <button data-theme-set="dark">深</button>
+        <button data-theme-set="auto" class="active">跟随</button>
+      </span>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-tab="overview"><span class="icon">🏠</span> 总览</button>
+    <button class="tab" data-tab="record"><span class="icon">🔴</span> 录制</button>
+    <button class="tab" data-tab="private"><span class="icon">⚙</span> 私服</button>
+    <button class="tab" data-tab="log"><span class="icon">📊</span> 日志</button>
+    <button class="tab" data-tab="files"><span class="icon">📁</span> 文件</button>
+  </div>
+  <div class="main">
+    <div class="tab-pane active" id="tab-overview">
+      <div class="card">
+        <h2><span class="icon">📖</span> 这玩意是咋跑的</h2>
+        <div class="flow-guide">
+          <div class="flow-step"><div class="num">1</div><div class="content"><b>拦截请求：</b>游戏客户端的所有网络请求被拦截到本地服务器（<code>127.0.0.1:28553</code>），由本地决定怎么响应——这就是"私服"。</div></div>
+          <div class="flow-step"><div class="num">2</div><div class="content"><b>私服模式（默认）：</b>启动私服 <span class="arrow">→</span> 打开游戏 <span class="arrow">→</span> 核心数据由 game-server 返回（自定义昵称/精灵/答题/邮件）<span class="arrow">→</span> 未命中的走缓存或代理回源官方服务器</div></div>
+          <div class="flow-step"><div class="num">3</div><div class="content"><b>直连模式：</b>打开游戏 <span class="arrow">→</span> 请求直连官方服务器并<b>自动录制</b>真实 API 响应（关游戏窗自动停止）<span class="arrow">→</span> 生成规则供私服模式使用</div></div>
+          <div class="flow-step"><div class="num">4</div><div class="content"><b>自定义题库：</b>点右上方「📁 资源目录」或「📁 规则目录」<span class="arrow">→</span> 编辑 <code>question-bank.json</code>（加题/改答案/调每局题数）<span class="arrow">→</span> 去「私服」标签点「重置私服状态」生效</div></div>
+          <div class="flow-step"><div class="num">5</div><div class="content"><b>防沉迷：</b>preload 脚本注入虚拟时间，游戏内 <code>Date.now()</code> 返回伪造值，默认永远是"下一个周日 20:30"。可在「私服」标签调整。</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2><span class="icon">🔌</span> 私服状态</h2>
+        <div class="status-line"><span class="dot" id="server-indicator"></span><span id="server-status">检测中…</span></div>
+        <div class="row">
+          <button class="btn primary" id="btn-start-server" style="display:none;">▶ 启动私服</button>
+          <button class="btn danger" id="btn-stop-server" style="display:none;">⏹ 停止私服</button>
+          <button class="btn" id="btn-open-private-panel" style="display:none;">📂 打开私服面板</button>
+          <button class="btn" id="btn-open-server-folder">📁 资源目录</button>
+          <button class="btn" id="btn-open-rules-folder">📁 规则目录</button>
+          <button class="btn" id="btn-open-readme">📖 查看 README</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2><span class="icon">🎮</span> 打开游戏</h2>
+        <div class="mode-group">
+          <label class="mode-option selected"><input type="radio" name="mode" value="offline" checked><div class="title">私服模式</div><div class="sub">本地 mock + 代理回源</div></label>
+          <label class="mode-option"><input type="radio" name="mode" value="direct"><div class="title">直连模式</div><div class="sub">直接连接官方服务器</div></label>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <button class="btn primary" id="btn-open">▶ 打开游戏</button>
+          <button class="btn" id="btn-devtools">⚙ DevTools</button>
+          <button class="btn" id="btn-refresh">↻ 刷新状态</button>
+        </div>
+        <div class="hint" style="margin-top:8px;">💡 录制区仅在直连模式显示，去「录制」标签操作。</div>
+      </div>
+      <div class="card">
+        <h2><span class="icon">🧹</span> 快速操作</h2>
+        <div class="row">
+          <button class="btn danger" id="btn-cache-clear">🗑 清空资源缓存</button>
+          <button class="btn danger" id="btn-rec-clear">🗑 清空录制数据</button>
+          <button class="btn danger" id="btn-gm-reset">⚡ 重置私服状态</button>
+          <button class="btn" id="btn-reload">⟳ 重载 mock 规则</button>
+        </div>
+        <div class="desc" style="margin-top:8px;">
+          <b>清空资源缓存：</b>删除 <code>server/cache/</code> 下的 HTML/图片/CSS/JS，下次重新从官方服务器拉取。<br>
+          <b>清空录制数据：</b>删除 api-contracts/recording-session/api-flow，保留手动规则。<br>
+          <b>重置私服状态：</b>game-server 内存中的精灵/金币/道具恢复默认值，仅影响私服模式。<br>
+          <b>重载 mock 规则：</b>重新加载 api-rules.json，用于手动改了规则后生效。
+        </div>
+      </div>
+    </div>
+    <div class="tab-pane" id="tab-record">
+      <div class="card" id="rec-box">
+        <h2><span class="dot" id="rec-indicator" style="background:var(--text-muted);"></span> API 录制</h2>
+        <div class="desc"><b>录制流程（必须在直连模式下）：</b>选直连模式 → 打开游戏（<b>自动开始录制</b>，无需手动点）→ 玩一圈 → 关闭游戏窗口（自动停止）→ 生成规则 → 切回私服模式验证。手动按钮仅作兜底。<br><b>为什么必须直连？</b>私服模式请求走本地 game-server/mock，自己录不到增量 API。直连才连真实官方服务器，能抓到真实 API 标本。</div>
+        <div class="row">
+          <button class="btn warning" id="btn-rec-start">● 开始录制</button>
+          <button class="btn" id="btn-rec-stop" style="display:none;">■ 停止录制</button>
+          <button class="btn primary" id="btn-rec-gen">⚙ 生成规则</button>
+          <span class="msg" id="rec-status">未录制</span>
+        </div>
+      </div>
+      <div class="card">
+        <h2><span class="icon">📋</span> 接口契约</h2>
+        <div class="desc">所有已录制 API 的契约：URL、Method、请求/响应结构、是否已 mock、来源、最后录制时间。</div>
+        <button class="btn small" id="btn-rec-contracts">展开/收起</button>
+        <div id="contracts-panel" style="display:none; margin-top:12px;"><table class="data-table" id="contract-table"><tr><th>URL</th><th>Method</th><th>已Mock</th><th>来源</th><th>最后录制</th></tr></table></div>
+      </div>
+      <div class="card">
+        <h2><span class="icon">📊</span> 调用时序</h2>
+        <div class="desc">录制期间 API 的调用顺序，辅助理解游戏前端逻辑。</div>
+        <button class="btn small" id="btn-rec-flow">展开/收起</button>
+        <div id="flow-panel" style="display:none; margin-top:12px;"><pre class="log-box" id="flow-list" style="max-height:300px;"></pre></div>
+      </div>
+      <div class="card">
+        <h2><span class="icon">⚠</span> 未录制 API</h2>
+        <div class="desc">私服模式下走 catch-all 兜底的请求会记录在这里，告诉你哪些 API 还没录制，需要去直连模式重新录制。</div>
+        <div class="row">
+          <button class="btn small" id="btn-rec-catchall">展开/收起</button>
+          <button class="btn small" id="btn-catchall-refresh">↻ 刷新</button>
+          <button class="btn small danger" id="btn-catchall-clear">清空列表</button>
+          <span class="hint" id="catchall-info"></span>
+        </div>
+        <div id="catchall-panel" style="display:none; margin-top:12px;"><table class="data-table" id="catchall-table"><tr><th>URL</th><th>Method</th><th>调用次数</th><th>首次调用</th><th>最后调用</th></tr></table></div>
+      </div>
+    </div>
+    <div class="tab-pane" id="tab-private">
+      <div class="card">
+        <h2><span class="icon">⏰</span> 虚拟时间（防沉迷绕过）</h2>
+        <div class="desc">preload 脚本注入虚拟时间，游戏内 <code>Date.now()</code> / <code>new Date()</code> 将返回虚拟时间。默认永远是"下一个周日 20:30"。</div>
+        <div class="row"><label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="vtime-enable" checked> 启用虚拟时间</label></div>
+        <div class="row">
+          <label style="display:flex;align-items:center;gap:6px;"><input type="radio" name="vtime-mode" value="next-sunday-2030" checked> 下一个周日 20:30（推荐）</label>
+          <label style="display:flex;align-items:center;gap:6px;"><input type="radio" name="vtime-mode" value="fixed"> 固定到指定时间：</label>
+          <input type="datetime-local" id="vtime-target" step="60">
+        </div>
+        <div class="row"><button class="btn primary" id="btn-vtime-save">💾 保存设置</button><span class="msg" id="vtime-msg"></span></div>
+        <div class="status-line" style="margin-top:12px;"><b>当前虚拟时间预览:</b> <span id="vtime-preview" style="color:var(--link);">计算中…</span></div>
+      </div>
+      <div class="card">
+        <h2><span class="icon">📝</span> GM 面板 - 私服游戏状态</h2>
+        <div class="desc">结构化编辑背包 / 图鉴 / 基础字段，保存后游戏内重新登录生效；存档自动写入 server/save.json，重启不丢。非源码精灵品牌请用下方 JSON 模式。</div>
+        <div id="gm-box">
+          <div id="gm-form" style="display:none;">
+            <div class="row" style="gap:14px;flex-wrap:wrap;">
+              <label>昵称 <input id="gm-nick" style="width:150px;"></label>
+              <label>金币 <input id="gm-gold" type="number" style="width:100px;"></label>
+              <label>步数 <input id="gm-step" type="number" style="width:100px;"></label>
+            </div>
+            <h3 style="margin:14px 0 6px;">🎒 背包道具 <span class="hint" id="gm-blocks-info"></span></h3>
+            <div id="gm-blocks-list"></div>
+            <div class="row" style="margin-top:6px;">
+              <input id="gm-block-new-id" placeholder="block_id（如 101/5101）" style="width:170px;">
+              <input id="gm-block-new-num" type="number" value="1" min="0" style="width:70px;">
+              <button class="btn small" id="btn-gm-block-add">＋ 添加道具</button>
+            </div>
+            <h3 style="margin:14px 0 6px;">📖 图鉴解锁与点亮 <span class="hint" id="gm-handbook-info"></span></h3>
+            <div class="row" style="margin-bottom:6px;gap:8px;flex-wrap:wrap;">
+              <button class="btn small primary" id="btn-gm-lit-all">⚡ 一键点亮全部拥有精灵</button>
+              <button class="btn small primary" id="btn-gm-handbook-full">📖 全图鉴点亮（全部精灵）</button>
+              <button class="btn small" id="btn-gm-intel-unread">🧠 情报全部未读</button>
+              <button class="btn small" id="btn-gm-intel-read">🧠 情报全部已读</button>
+              <button class="btn small" id="btn-gm-adv-finish">🧭 秒完当前探险</button>
+              <button class="btn small" id="btn-gm-egg-finish">🥚 秒孵当前源码蛋</button>
+              <button class="btn small" id="btn-gm-furn-all">🛋️ 解锁全部家具</button>
+            </div>
+            <div id="gm-handbook-list"></div>
+            <div class="row" style="margin-top:6px;">
+              <input id="gm-elf-new-id" placeholder="elf_id（如 1011）" style="width:150px;">
+              <input id="gm-elf-new-group" type="number" placeholder="组号" min="1" style="width:70px;">
+              <button class="btn small" id="btn-gm-elf-add">＋ 添加解锁</button>
+              <span class="hint">道具规律：1xx 基础 / 51xx 食品 / 52xx 紫食品 / 53xx 特殊</span>
+            </div>
+            <div class="hint" style="margin-top:4px;">一键点亮按「同前缀精灵归同组」自动补组（如 12xx 精灵已有点亮则同组）；情报 = 图鉴内每只精灵资料页的新标记，游戏里点开查看后自动变已读，未读会显示红点。改完点下方「💾 保存修改」生效。</div>
+            <h3 style="margin:14px 0 6px;">🥚 源码蛋培养器 <span class="hint" id="gm-egg-info"></span></h3>
+            <div id="gm-egg-list"></div>
+            <div class="row" style="margin-top:6px;gap:8px;flex-wrap:wrap;">
+              <label>正在孵 <input id="gm-egg-inc" type="number" placeholder="egg_id 0=无" min="0" style="width:100px;"></label>
+              <label>剩余秒 <input id="gm-egg-remain" type="number" min="0" style="width:80px;"></label>
+              <button class="btn small" id="btn-gm-egg-now">⏱ 设为立即可收获</button>
+              <label>定向孵出 <input id="gm-egg-result" type="number" placeholder="elf_id 0=随机" min="0" style="width:120px;"></label>
+            </div>
+            <div class="hint" style="margin-top:4px;">设好后保存修改，到游戏培养器点「收获」即孵出精灵并入档（拥有+图鉴点亮+奖励）。</div>
+            <h3 style="margin:14px 0 6px;">🐱 拥有精灵（只读） <span class="hint" id="gm-elfs-info"></span></h3>
+            <div id="gm-elfs-table" class="hint" style="line-height:1.8;"></div>
+          </div>
+          <div class="row" style="margin-top:12px;">
+            <button class="btn primary" id="btn-gm-save">💾 保存修改</button>
+            <button class="btn danger" id="btn-gm-reset2">⚡ 重置</button>
+            <span class="msg" id="gm-form-msg"></span>
+          </div>
+          <details style="margin-top:14px;">
+            <summary style="cursor:pointer;">高级：原始 JSON 编辑（通天塔品牌 / 全量状态）</summary>
+            <textarea id="gm-json" spellcheck="false" rows="15" style="margin-top:8px;"></textarea>
+            <div class="row" style="margin-top:8px;"><button class="btn primary" id="btn-gm-save-json">💾 保存 JSON</button><span class="msg" id="gm-msg"></span></div>
+          </details>
+        </div>
+      </div>
+      <div class="card">
+        <h2><span class="icon">📚</span> 自定义题库</h2>
+        <div class="desc">题库文件位于 <code>server/rules/question-bank.json</code>，每局随机抽取题目。</div>
+        <div class="flow-guide">
+          <div class="flow-step"><div class="num">1</div><div class="content">点上方「📁 规则目录」打开 <code>server/rules/</code> 文件夹</div></div>
+          <div class="flow-step"><div class="num">2</div><div class="content">编辑 <code>question-bank.json</code>：在 <code>questions</code> 数组里加题（id/题干/choices/correct_submit_id/analysis），改 <code>config.questions_per_round</code> 调每局题数</div></div>
+          <div class="flow-step"><div class="num">3</div><div class="content">回到这里点「⚡ 重置私服状态」或重启应用，新题库生效</div></div>
+        </div>
+        <div class="row" style="margin-top:12px;"><button class="btn" id="btn-open-rules-folder-2">📁 打开规则目录</button><button class="btn danger" id="btn-gm-reset-2">⚡ 重置私服状态</button></div>
+      </div>
+    </div>
+    <div class="tab-pane" id="tab-log">
+      <div class="card">
+        <h2><span class="icon">📊</span> 状态统计</h2>
+        <div class="stats" id="stats-row">
+          <div class="stat"><div class="label">Mock 规则</div><div class="value" id="stat-rules">-</div></div>
+          <div class="stat"><div class="label">本地静态文件</div><div class="value" id="stat-assets">-</div></div>
+          <div class="stat"><div class="label">缓存文件</div><div class="value" id="stat-cache-files">-</div></div>
+          <div class="stat"><div class="label">缓存大小</div><div class="value" id="stat-cache-size">-</div></div>
+          <div class="stat"><div class="label">私服状态</div><div class="value" id="stat-server">-</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2><span class="icon">📜</span> 请求日志</h2>
+        <div class="desc">最近 30 条请求。颜色含义：<span class="tag game-server">game-server</span>=私服后端 <span class="tag mock">mock</span>=API规则 <span class="tag catch-all">catch-all</span>=未录制兜底 <span class="tag cache">cache</span>=本地缓存 <span class="tag proxy">proxy</span>=私服代理回源 <span class="tag direct">direct</span>=直连代理回源 <span class="tag local">local</span>=本地文件</div>
+        <pre class="log-box" id="log">-</pre>
+      </div>
+    </div>
+    <div class="tab-pane" id="tab-files">
+      <div class="card">
+        <h2><span class="icon">📖</span> README</h2>
+        <div class="desc">项目根目录的 <code>README.md</code> 说明文档。点「展开」加载渲染后的内容；也可直接在文件夹中打开原始文件。</div>
+        <div class="row">
+          <button class="btn small" id="btn-readme-toggle">▶ 点击展开</button>
+          <button class="btn small" id="btn-readme-refresh">↻ 刷新</button>
+          <button class="btn small" id="btn-readme-show-folder">📁 在文件夹中显示</button>
+          <span class="hint" id="readme-info"></span>
+        </div>
+        <div id="readme-panel" style="display:none; margin-top:12px;">
+          <div class="readme-content" id="readme-content">（点击展开加载）</div>
+        </div>
+      </div>
+      <div class="card"><h2><span class="icon">📁</span> 技术文件</h2><div class="desc">以下 JSON 文件都在 <code>server/rules/</code> 目录下，点「展开」加载内容。</div></div>
+      <div class="collapse" id="file-rules-section"><div class="head"><span>📄 api-rules.json — Mock 规则</span><span class="toggle">▶ 点击展开</span></div><div class="body"><div class="desc">私服模式的 API mock 规则。手动编写的规则 + 录制自动生成的规则。私服模式下请求命中规则时直接返回 mock 响应，不连官方服务器。</div><div class="row"><button class="btn small" id="btn-file-rules-refresh">↻ 刷新</button><span class="hint" id="file-rules-info"></span></div><pre class="log-box" id="file-rules-content">（点击刷新加载）</pre></div></div>
+      <div class="collapse" id="file-contracts-section"><div class="head"><span>📋 api-contracts.json — 接口契约文档</span><span class="toggle">▶ 点击展开</span></div><div class="body"><div class="desc">所有 API 的接口契约：URL、Method、请求/响应结构、是否已 mock、来源、最后录制时间。用于梳理有哪些 API 需要实现，以及哪些已经录制到。</div><div class="row"><button class="btn small" id="btn-file-contracts-refresh">↻ 刷新</button><span class="hint" id="file-contracts-info"></span></div><pre class="log-box" id="file-contracts-content">（点击刷新加载）</pre></div></div>
+      <div class="collapse" id="file-session-section"><div class="head"><span>💾 recording-session.json — 原始录制数据</span><span class="toggle">▶ 点击展开</span></div><div class="body"><div class="desc">最近一次录制的完整原始数据：每条 API 的请求头、请求体、响应头、响应体、时间戳。是生成 api-rules.json 的数据源。</div><div class="row"><button class="btn small" id="btn-file-session-refresh">↻ 刷新</button><span class="hint" id="file-session-info"></span></div><pre class="log-box" id="file-session-content">（点击刷新加载）</pre></div></div>
+      <div class="collapse" id="file-flow-section"><div class="head"><span>📊 api-flow.json — API 调用时序</span><span class="toggle">▶ 点击展开</span></div><div class="body"><div class="desc">录制期间 API 的调用顺序（seq、method、url、statusCode、时间）。用于梳理游戏启动/操作时的 API 调用流程，辅助理解前端逻辑。</div><div class="row"><button class="btn small" id="btn-file-flow-refresh">↻ 刷新</button><span class="hint" id="file-flow-info"></span></div><pre class="log-box" id="file-flow-content">（点击刷新加载）</pre></div></div>
+    </div>
+  </div>
+<script>
+  const { ipcRenderer } = require('electron');
+  (function initTheme() {
+    const saved = localStorage.getItem('cm-theme') || 'auto';
+    applyTheme(saved);
+    document.querySelectorAll('.theme-switch button').forEach(btn => { btn.addEventListener('click', () => { const t = btn.getAttribute('data-theme-set'); localStorage.setItem('cm-theme', t); applyTheme(t); }); });
+    function applyTheme(t) { if (t === 'auto') { document.documentElement.removeAttribute('data-theme'); } else { document.documentElement.setAttribute('data-theme', t); } document.querySelectorAll('.theme-switch button').forEach(b => { b.classList.toggle('active', b.getAttribute('data-theme-set') === t); }); }
+  })();
+  document.querySelectorAll('.tab').forEach(tab => { tab.addEventListener('click', () => { document.querySelectorAll('.tab').forEach(t => t.classList.remove('active')); document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active')); tab.classList.add('active'); document.getElementById('tab-' + tab.dataset.tab).classList.add('active'); }); });
+  let serverRunning = false;
+  function updateRecVisibility() { const selected = document.querySelector('input[name="mode"]:checked'); const mode = selected ? selected.value : 'offline'; const recBox = document.getElementById('rec-box'); if (!recBox) return; recBox.style.display = (mode === 'direct') ? 'block' : 'none'; }
+  document.querySelectorAll('input[name="mode"]').forEach(r => { r.addEventListener('change', () => { document.querySelectorAll('.mode-option').forEach(o => o.classList.remove('selected')); r.closest('.mode-option').classList.add('selected'); updateRecVisibility(); }); });
+  updateRecVisibility();
+  async function checkServer() { const s = await ipcRenderer.invoke('check-server'); serverRunning = s && s.running; const indicator = document.getElementById('server-indicator'); const status = document.getElementById('server-status'); const btnStart = document.getElementById('btn-start-server'); const btnStop = document.getElementById('btn-stop-server'); const btnPanel = document.getElementById('btn-open-private-panel'); if (serverRunning) { indicator.className = 'dot online'; status.textContent = '私服运行中 (' + s.host + ':' + s.port + ')'; btnStart.style.display = 'none'; btnStop.style.display = 'inline-flex'; btnPanel.style.display = 'inline-flex'; } else { indicator.className = 'dot offline'; status.textContent = '私服未运行'; btnStart.style.display = 'inline-flex'; btnStop.style.display = 'none'; btnPanel.style.display = 'none'; } }
+  document.getElementById('btn-start-server').onclick = async () => { const btn = document.getElementById('btn-start-server'); btn.textContent = '启动中…'; btn.disabled = true; const r = await ipcRenderer.invoke('start-server'); btn.disabled = false; btn.textContent = '▶ 启动私服'; if (r.ok) { checkServer(); refreshStatus(); } else { alert('启动失败: ' + (r.error || '未知错误')); } };
+  document.getElementById('btn-stop-server').onclick = async () => { const btn = document.getElementById('btn-stop-server'); btn.disabled = true; const r = await ipcRenderer.invoke('stop-server'); btn.disabled = false; if (r.ok) { checkServer(); refreshStatus(); } else { alert('停止失败: ' + (r.error || '未知错误')); } };
+  document.getElementById('btn-open-private-panel').onclick = () => ipcRenderer.send('open-private-panel');
+  document.getElementById('btn-open-server-folder').onclick = () => ipcRenderer.send('open-folder', 'server');
+  document.getElementById('btn-open-rules-folder').onclick = () => ipcRenderer.send('open-folder', 'rules');
+  document.getElementById('btn-open-rules-folder-2').onclick = () => ipcRenderer.send('open-folder', 'rules');
+  document.getElementById('btn-open-readme').onclick = async () => {
+    // 切换到「文件」标签页
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    const fileTab = document.querySelector('.tab[data-tab="files"]');
+    const filePane = document.getElementById('tab-files');
+    if (fileTab) fileTab.classList.add('active');
+    if (filePane) filePane.classList.add('active');
+    // 自动展开 README 卡片
+    if (!readmeExpanded) { const toggleBtn = document.getElementById('btn-readme-toggle'); if (toggleBtn) toggleBtn.click(); }
+    else if (!readmeLoaded) await loadReadme();
+    document.getElementById('readme-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  document.getElementById('btn-open').onclick = () => { const mode = document.querySelector('input[name="mode"]:checked').value; ipcRenderer.send('open-game', mode); };
+  document.getElementById('btn-reload').onclick = async () => { const r = await ipcRenderer.invoke('reload-rules'); document.getElementById('btn-reload').innerText = '✓ 已重载 (' + (r.rules || 0) + ' 条)'; setTimeout(() => document.getElementById('btn-reload').innerText = '⟳ 重载 mock 规则', 1500); refreshStatus(); };
+  document.getElementById('btn-cache-clear').onclick = async () => { if (!confirm('确定清空所有资源缓存文件？')) return; const r = await ipcRenderer.invoke('clear-cache'); document.getElementById('btn-cache-clear').innerText = '✓ 已清除 ' + (r.cleared || 0) + ' 个'; setTimeout(() => document.getElementById('btn-cache-clear').innerText = '🗑 清空资源缓存', 1500); refreshStatus(); };
+  document.getElementById('btn-rec-clear').onclick = async () => { if (!confirm('确定清空所有录制数据？\n\n将删除：api-contracts.json / recording-session.json / api-flow.json\n并删除 api-rules.json 中自动生成的规则（保留手动规则）')) return; const r = await ipcRenderer.invoke('clear-recording'); document.getElementById('btn-rec-clear').innerText = '✓ 已清理 ' + (r.cleared || 0) + ' 项'; setTimeout(() => document.getElementById('btn-rec-clear').innerText = '🗑 清空录制数据', 1500); refreshStatus(); refreshRecStatus(); };
+  async function doGmReset() { if (!confirm('确定重置私服游戏状态？所有精灵、金币、道具将被还原为默认值。')) return; await ipcRenderer.invoke('gm-reset'); refreshStatus(); loadGmState(); showGmMsg('✓ 已重置'); }
+  document.getElementById('btn-gm-reset').onclick = doGmReset;
+  document.getElementById('btn-gm-reset-2').onclick = doGmReset;
+  document.getElementById('btn-devtools').onclick = () => ipcRenderer.send('open-devtools');
+  document.getElementById('btn-refresh').onclick = () => { refreshStatus(); loadGmState(); loadVtime(); refreshRecStatus(); };
+  async function httpPost(path) { return new Promise((resolve) => { const body = '{}'; const req = require('http').request({ hostname: '127.0.0.1', port: 28553, path, method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Length': body.length } }, (res) => { let d = ''; res.on('data', c => d += c); res.on('end', () => { try { resolve(JSON.parse(d)); } catch (e) { resolve({ error: e.message }); } }); }); req.on('error', () => resolve({ error: 'request failed' })); req.write(body); req.end(); }); }
+  document.getElementById('btn-rec-start').onclick = async () => { const r = await httpPost('/__record/start'); if (r && r.error) { alert('录制启动失败：' + r.error + '\n\n请确保私服正在运行。'); return; } refreshRecStatus(); };
+  document.getElementById('btn-rec-stop').onclick = async () => { const r = await httpPost('/__record/stop'); if (r && r.error) { alert('停止录制失败：' + r.error + '\n\n请确保私服正在运行。'); return; } refreshRecStatus(); alert('录制停止，共 ' + (r.count || 0) + ' 条 API'); };
+  document.getElementById('btn-rec-gen').onclick = async () => { const r = await httpPost('/__record/generate'); if (r.ok) { alert('规则已生成：自动 ' + r.autoRules + ' 条 + 手动 ' + r.manualRules + ' 条 = 共 ' + r.totalRules + ' 条\n已自动重载'); refreshStatus(); } else { alert('生成失败: ' + (r.error || '未知错误')); } };
+  document.getElementById('btn-rec-contracts').onclick = async () => { const panel = document.getElementById('contracts-panel'); document.getElementById('flow-panel').style.display = 'none'; if (panel.style.display !== 'none') { panel.style.display = 'none'; return; } panel.style.display = 'block'; const contracts = await ipcRenderer.invoke('get-contracts'); const table = document.getElementById('contract-table'); while (table.rows.length > 1) table.deleteRow(1); for (const url of Object.keys(contracts).sort()) { for (const method of Object.keys(contracts[url])) { const c = contracts[url][method]; const row = table.insertRow(); row.innerHTML = '<td>' + url + '</td><td>' + method + '</td><td class="' + (c.mocked ? 'yes' : 'no') + '">' + (c.mocked ? '✓' : '✗') + '</td><td>' + (c.source || '-') + '</td><td>' + (c.lastRecorded ? c.lastRecorded.substring(0, 19) : '-') + '</td>'; } } };
+  document.getElementById('btn-rec-flow').onclick = async () => { const panel = document.getElementById('flow-panel'); document.getElementById('contracts-panel').style.display = 'none'; if (panel.style.display !== 'none') { panel.style.display = 'none'; return; } panel.style.display = 'block'; const flow = await ipcRenderer.invoke('get-flow'); const list = document.getElementById('flow-list'); if (!flow.calls || flow.calls.length === 0) { list.innerText = '（还没有调用时序数据，先录制一次）'; return; } list.innerText = flow.calls.map(c => c.seq + '. [' + c.method + '] ' + c.url + ' → ' + c.statusCode + '  @' + c.recordedAt.substring(11, 19)).join('\n'); };
+  async function loadCatchAllList() { const list = await ipcRenderer.invoke('get-catchall'); const info = document.getElementById('catchall-info'); const table = document.getElementById('catchall-table'); while (table.rows.length > 1) table.deleteRow(1); if (!list || list.length === 0) { info.textContent = '✓ 没有未录制的 API'; return; } info.textContent = '共 ' + list.length + ' 个未录制 API'; for (const c of list) { const row = table.insertRow(); row.innerHTML = '<td>' + c.url + '</td><td>' + c.method + '</td><td>' + c.count + '</td><td>' + (c.firstSeen ? c.firstSeen.substring(11, 19) : '-') + '</td><td>' + (c.lastSeen ? c.lastSeen.substring(11, 19) : '-') + '</td>'; } }
+  document.getElementById('btn-rec-catchall').onclick = async () => { const panel = document.getElementById('catchall-panel'); document.getElementById('contracts-panel').style.display = 'none'; document.getElementById('flow-panel').style.display = 'none'; if (panel.style.display !== 'none') { panel.style.display = 'none'; return; } panel.style.display = 'block'; await loadCatchAllList(); };
+  document.getElementById('btn-catchall-refresh').onclick = () => loadCatchAllList();
+  document.getElementById('btn-catchall-clear').onclick = async () => { await ipcRenderer.invoke('clear-catchall'); await loadCatchAllList(); };
+  async function refreshRecStatus() { const s = await ipcRenderer.invoke('get-rec-status'); const indicator = document.getElementById('rec-indicator'); const statusText = document.getElementById('rec-status'); const btnStart = document.getElementById('btn-rec-start'); const btnStop = document.getElementById('btn-rec-stop'); if (s.recording) { indicator.style.background = 'var(--red)'; indicator.classList.add('recording'); statusText.innerText = '录制中... 已录 ' + s.count + ' 条'; btnStart.style.display = 'none'; btnStop.style.display = 'inline-flex'; } else { indicator.classList.remove('recording'); indicator.style.background = 'var(--text-muted)'; statusText.innerText = s.count > 0 ? '已录 ' + s.count + ' 条（未生成规则）' : '未录制'; btnStart.style.display = 'inline-flex'; btnStop.style.display = 'none'; } }
+  document.getElementById('btn-vtime-save').onclick = async () => { const enable = document.getElementById('vtime-enable').checked; const mode = document.querySelector('input[name="vtime-mode"]:checked').value; const target = document.getElementById('vtime-target').value; const cfg = { enable: enable, mode: mode, target: mode === 'fixed' ? new Date(target).toISOString() : '' }; if (mode === 'fixed' && !target) { showVtimeMsg('请选择目标时间'); return; } const r = await ipcRenderer.invoke('set-vtime', cfg); if (r.ok) { showVtimeMsg('✓ 已保存' + (enable ? '' : '（已禁用）')); refreshVtimePreview(); } else { showVtimeMsg('✗ 保存失败'); } };
+  async function loadVtime() { const cfg = await ipcRenderer.invoke('get-vtime'); if (cfg.error) return; document.getElementById('vtime-enable').checked = !!cfg.enable; document.querySelectorAll('input[name="vtime-mode"]').forEach(r => { r.checked = (r.value === cfg.mode); }); if (cfg.target) { const d = new Date(cfg.target); const pad = n => String(n).padStart(2, '0'); document.getElementById('vtime-target').value = d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); } refreshVtimePreview(); }
+  async function refreshVtimePreview() { const p = await ipcRenderer.invoke('get-vtime-preview'); const el = document.getElementById('vtime-preview'); if (!p || p.error) { el.textContent = '获取失败'; return; } if (!p.enabled) { el.innerHTML = '<span style="color:var(--red);">已禁用 — 游戏将使用真实系统时间</span>'; } else if (p.mode === 'fixed') { el.innerHTML = p.timeStr + '（时间戳: ' + p.timestamp + '）'; } else { el.innerHTML = '下一个周日 20:30 → ' + p.timeStr + '（时间戳: ' + p.timestamp + '）'; } }
+  function showVtimeMsg(msg) { const el = document.getElementById('vtime-msg'); el.textContent = msg; setTimeout(() => { el.textContent = ''; }, 3000); }
+  document.getElementById('btn-gm-save-json').onclick = async () => { const ta = document.getElementById('gm-json'); let val; try { val = JSON.parse(ta.value); } catch (e) { showGmMsg('JSON 格式错误: ' + e.message); return; } const r = await ipcRenderer.invoke('gm-set', val); if (r && r.state) { showGmMsg('✓ 保存成功'); refreshStatus(); gmFormDirty = false; loadGmState(); } else { showGmMsg('✗ 保存失败: ' + ((r && r.error) || '未知错误')); } };
+  document.getElementById('btn-gm-reset2').onclick = async () => { if (!confirm('确定重置？')) return; await ipcRenderer.invoke('gm-reset'); gmFormDirty = false; loadGmState(); refreshStatus(); showGmMsg('✓ 已重置'); };
+  function formatBytes(n) { if (n < 1024) return n + ' B'; if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB'; return (n / 1024 / 1024).toFixed(2) + ' MB'; }
+  function showGmMsg(msg) { const el = document.getElementById('gm-msg'); el.textContent = msg; setTimeout(() => { el.textContent = ''; }, 3000); }
+  async function loadGmState() { const s = await ipcRenderer.invoke('get-gm-state'); const gmBox = document.getElementById('gm-box'); const ta = document.getElementById('gm-json'); if (s.error || !s.gameState) { gmBox.style.display = 'none'; return; } gmBox.style.display = 'block'; ta.value = JSON.stringify(s.gameState, null, 2); if (!gmFormDirty) fillGmForm(s.gameState); }
+  // ==================== GM 结构化表单（仅源码精灵品牌） ====================
+  window.__brandId = window.__brandId || 'trainer';
+  let gmFormDirty = false;   // 编辑中不覆盖表单（轮询保护）
+  let gmUser = null;         // 最近一次 user 快照（保留非表单字段）
+  let gmBlocks = [];         // [{block_id, num}]
+  let gmHandbook = [];       // [{handbook_id, elfs:[{id,get_time,new_inelligence_flag}]}]
+  let gmShowIds = [];        // 点亮的 elf_id 数组
+  let gmIncubated = null;    // 培养器状态（源码蛋）
+
+  function gmBlockCategory(id) { if (id >= 5300) return '特殊'; if (id >= 5200) return '紫色食品'; if (id >= 5100) return '普通食品'; return '基础道具'; }
+  function showGmFormMsg(msg) { const el = document.getElementById('gm-form-msg'); if (el) { el.textContent = msg; setTimeout(() => { el.textContent = ''; }, 4000); } }
+
+  function fillGmForm(gs) {
+    const form = document.getElementById('gm-form');
+    const u = gs && gs.user;
+    if (!form) return;
+    const isTrainer = (window.__brandId === 'trainer');
+    form.style.display = (isTrainer && u) ? 'block' : 'none';
+    if (!u) return;
+    gmUser = JSON.parse(JSON.stringify(u));
+    if (!isTrainer) return;
+    gmBlocks = JSON.parse(JSON.stringify(u.blocks || []));
+    gmHandbook = JSON.parse(JSON.stringify(u.handbook || []));
+    gmShowIds = (u.handbook_show_ids || []).map(String);
+    gmIncubated = JSON.parse(JSON.stringify(u.incubated || {}));
+    document.getElementById('gm-nick').value = u.nick || '';
+    document.getElementById('gm-gold').value = u.gold || 0;
+    document.getElementById('gm-step').value = u.step || 0;
+    renderGmBlocks();
+    renderGmHandbook();
+    renderGmEggs();
+    renderGmElfs(u.elfs || []);
+  }
+
+  function renderGmBlocks() {
+    const box = document.getElementById('gm-blocks-list');
+    document.getElementById('gm-blocks-info').textContent = '共 ' + gmBlocks.length + ' 项';
+    box.innerHTML = gmBlocks.map((b, i) =>
+      '<div class="row" style="margin:2px 0;gap:8px;">' +
+      '<span style="width:60px;display:inline-block;">' + b.block_id + '</span>' +
+      '<span class="tag" style="width:76px;display:inline-block;text-align:center;">' + gmBlockCategory(b.block_id) + '</span>' +
+      '<input type="number" min="0" value="' + b.num + '" data-i="' + i + '" class="gm-block-num" style="width:90px;">' +
+      '<button class="btn small danger gm-block-del" data-i="' + i + '">✕</button></div>'
+    ).join('');
+    box.querySelectorAll('.gm-block-num').forEach((inp) => { inp.onchange = () => { const it = gmBlocks[+inp.dataset.i]; if (it) it.num = Math.max(0, parseInt(inp.value, 10) || 0); }; });
+    box.querySelectorAll('.gm-block-del').forEach((btn) => { btn.onclick = () => { gmBlocks.splice(+btn.dataset.i, 1); renderGmBlocks(); }; });
+  }
+
+  function renderGmHandbook() {
+    const box = document.getElementById('gm-handbook-list');
+    const total = gmHandbook.reduce((n, g) => n + g.elfs.length, 0);
+    document.getElementById('gm-handbook-info').textContent = '共 ' + gmHandbook.length + ' 组 / ' + total + ' 只已解锁';
+    box.innerHTML = gmHandbook.map((g, gi) => {
+      const rows = g.elfs.map((e, ei) => {
+        const lit = gmShowIds.indexOf(String(e.id)) >= 0;
+        return '<div class="row" style="margin:2px 0;gap:8px;">' +
+          '<span style="width:60px;display:inline-block;">' + e.id + '</span>' +
+          '<label style="display:flex;align-items:center;gap:4px;margin:0;"><input type="checkbox" class="gm-hb-unlock" data-g="' + gi + '" data-i="' + ei + '" checked> 解锁</label>' +
+          '<label style="display:flex;align-items:center;gap:4px;margin:0;"><input type="checkbox" class="gm-hb-lit" data-id="' + e.id + '"' + (lit ? ' checked' : '') + '> 点亮</label>' +
+          '<button class="btn small danger gm-hb-del" data-g="' + gi + '" data-i="' + ei + '">✕</button></div>';
+      }).join('');
+      return '<div style="margin:8px 0;"><b>图鉴组 ' + g.handbook_id + '</b> <button class="btn small gm-hb-lit-all" data-g="' + gi + '">全组点亮</button></div>' + rows;
+    }).join('');
+    box.querySelectorAll('.gm-hb-lit').forEach((cb) => { cb.onchange = () => { const id = String(cb.dataset.id); const idx = gmShowIds.indexOf(id); if (cb.checked && idx < 0) gmShowIds.push(id); if (!cb.checked && idx >= 0) gmShowIds.splice(idx, 1); }; });
+    box.querySelectorAll('.gm-hb-unlock').forEach((cb) => { cb.onchange = () => { if (!cb.checked) { const g = gmHandbook[+cb.dataset.g]; if (g) { g.elfs.splice(+cb.dataset.i, 1); renderGmHandbook(); } } }; });
+    box.querySelectorAll('.gm-hb-del').forEach((btn) => { btn.onclick = () => { const g = gmHandbook[+btn.dataset.g]; if (g) { g.elfs.splice(+btn.dataset.i, 1); renderGmHandbook(); } }; });
+    box.querySelectorAll('.gm-hb-lit-all').forEach((btn) => { btn.onclick = () => { const g = gmHandbook[+btn.dataset.g]; if (g) { g.elfs.forEach((e) => { const id = String(e.id); if (gmShowIds.indexOf(id) < 0) gmShowIds.push(id); }); renderGmHandbook(); } }; });
+  }
+
+  function gmEggName(id) { if (id === 201) return '普通源码蛋'; if (id === 202) return '紫色源码蛋'; if (id === 203) return '源码蛋203'; if (id === 205) return '源码蛋205'; return '蛋' + id; }
+  function renderGmEggs() {
+    const box = document.getElementById('gm-egg-list');
+    if (!gmIncubated) gmIncubated = { incubated_egg_id: 0, remain_seconds: 0, acceTimes: 0, shared: 0, egg_list: [] };
+    if (!gmIncubated.egg_list) gmIncubated.egg_list = [];
+    document.getElementById('gm-egg-info').textContent = '库存 ' + gmIncubated.egg_list.length + ' 种蛋';
+    box.innerHTML = gmIncubated.egg_list.map((e, i) =>
+      '<div class="row" style="margin:2px 0;gap:8px;">' +
+      '<span style="width:60px;display:inline-block;">' + e.egg_id + '</span>' +
+      '<span class="tag" style="width:110px;display:inline-block;text-align:center;">' + gmEggName(e.egg_id) + '</span>' +
+      '<input type="number" min="0" value="' + (e.count || 0) + '" data-i="' + i + '" class="gm-egg-count" style="width:80px;"> 个</div>'
+    ).join('');
+    box.querySelectorAll('.gm-egg-count').forEach((inp) => { inp.onchange = () => { const it = gmIncubated.egg_list[+inp.dataset.i]; if (it) it.count = Math.max(0, parseInt(inp.value, 10) || 0); }; });
+    document.getElementById('gm-egg-inc').value = gmIncubated.incubated_egg_id || 0;
+    document.getElementById('gm-egg-remain').value = gmIncubated.remain_seconds || 0;
+    document.getElementById('gm-egg-result').value = gmIncubated.result_elf_id || 0;
+  }
+  document.getElementById('btn-gm-egg-now').onclick = () => { gmFormDirty = true; document.getElementById('gm-egg-remain').value = 0; showGmFormMsg('已设为 0 秒，保存后到游戏收获'); };
+
+  function renderGmElfs(elfs) {
+    document.getElementById('gm-elfs-info').textContent = '共 ' + elfs.length + ' 只';
+    document.getElementById('gm-elfs-table').textContent = elfs.map((e) => '#' + e.elf_id + ' Lv.' + e.level + ' (exp ' + e.exp + ')').join('   ');
+  }
+
+  document.getElementById('btn-gm-block-add').onclick = () => {
+    const id = parseInt(document.getElementById('gm-block-new-id').value, 10);
+    const num = Math.max(0, parseInt(document.getElementById('gm-block-new-num').value, 10) || 0);
+    if (!id) { showGmFormMsg('请输入 block_id'); return; }
+    const exist = gmBlocks.find((b) => b.block_id === id);
+    if (exist) { exist.num = num; } else { gmBlocks.push({ block_id: id, num: num }); }
+    renderGmBlocks();
+  };
+  document.getElementById('btn-gm-elf-add').onclick = () => {
+    const id = parseInt(document.getElementById('gm-elf-new-id').value, 10);
+    const group = parseInt(document.getElementById('gm-elf-new-group').value, 10) || 1;
+    if (!id) { showGmFormMsg('请输入 elf_id'); return; }
+    let g = gmHandbook.find((x) => x.handbook_id === group);
+    if (!g) { g = { handbook_id: group, elfs: [] }; gmHandbook.push(g); gmHandbook.sort((a, b) => a.handbook_id - b.handbook_id); }
+    if (g.elfs.some((e) => e.id === id)) { showGmFormMsg('该精灵已在图鉴中'); return; }
+    g.elfs.push({ id: id, get_time: Math.floor(Date.now() / 1000), new_inelligence_flag: false });
+    if (gmShowIds.indexOf(String(id)) < 0) gmShowIds.push(String(id));
+    renderGmHandbook();
+  };
+  // 找精灵所属图鉴组：先在现有图鉴找；否则按同前缀（elf_id 前两位）精灵的组；找不到返回 null
+  function gmFindGroupForElf(id, handbook) {
+    const gid = Number(id);
+    for (const g of handbook) { if (g.elfs.some((e) => e.id === gid)) return g.handbook_id; }
+    const prefix = String(id).substring(0, 2);
+    for (const g of handbook) { if (g.elfs.some((e) => String(e.id).substring(0, 2) === prefix)) return g.handbook_id; }
+    return null;
+  }
+  document.getElementById('btn-gm-lit-all').onclick = () => {
+    const elfs = (gmUser && gmUser.elfs) || [];
+    if (!elfs.length) { showGmFormMsg('没有可点亮的精灵'); return; }
+    let added = 0, lit = 0; const skipped = [];
+    for (const e of elfs) {
+      const id = e.elf_id;
+      const gid = gmFindGroupForElf(id, gmHandbook);
+      if (gid === null) { skipped.push(id); continue; }
+      let g = gmHandbook.find((x) => x.handbook_id === gid);
+      if (!g) { g = { handbook_id: gid, elfs: [] }; gmHandbook.push(g); gmHandbook.sort((a, b) => a.handbook_id - b.handbook_id); }
+      if (!g.elfs.some((x) => x.id === id)) { g.elfs.push({ id: id, get_time: Math.floor(Date.now() / 1000), new_inelligence_flag: false }); added++; }
+      const sid = String(id);
+      if (gmShowIds.indexOf(sid) < 0) { gmShowIds.push(sid); lit++; }
+    }
+    renderGmHandbook();
+    showGmFormMsg('点亮 ' + lit + ' 只 / 新解锁 ' + added + ' 只' + (skipped.length ? '；跳过(无法归组): ' + skipped.join(',') : '') + '，记得保存');
+  };
+  document.getElementById('btn-gm-handbook-full').onclick = async () => {
+    if (!confirm('全图鉴点亮：把客户端全量精灵（122 只 / 20 组，含未获得的）全部\n① 纳入拥有列表（图鉴收集进度按拥有数统计，只点亮不拥有进度不动）\n② 解锁档案+点亮头像 ③ 情报全部置为已读\n已拥有的精灵保持原等级经验，新精灵从 1 级起步。继续？')) return;
+    const r = await httpPost('/api/gm/handbook_full');
+    if (r && r.ok) {
+      alert('全图鉴点亮完成：' + r.groups + ' 组 / ' + r.elves + ' 只 / 拥有 ' + r.owned + ' 只\n游戏内重新进入图鉴生效');
+      await refreshStatus();
+      loadGmState();
+    } else {
+      alert('失败: ' + ((r && r.error) || '未知错误'));
+    }
+  };
+  document.getElementById('btn-gm-intel-unread').onclick = () => {
+    if (!gmUser) return;
+    gmUser.intelligence = [];
+    showGmFormMsg('情报已全部恢复未读（清空记录，游戏查看时重新生成），记得保存');
+  };
+  document.getElementById('btn-gm-intel-read').onclick = () => {
+    const elfs = (gmUser && gmUser.elfs) || [];
+    if (!gmUser) return;
+    gmUser.intelligence = [];
+    for (const e of elfs) { for (const t of [1, 2, 3, 4, 5, 6, 7]) { gmUser.intelligence.push({ elf_id: e.elf_id, type: t, new_flag: false, exp: 0 }); } }
+    showGmFormMsg('已生成 ' + elfs.length + ' 只精灵 × 7 类情报（全已读），记得保存');
+  };
+  document.getElementById('btn-gm-adv-finish').onclick = async () => {
+    const r = await httpPost('/api/gm/adventure_finish_now');
+    if (r && r.ok) {
+      showGmFormMsg('已将 ' + r.finished + ' 批进行中探险倒计时清零，回游戏内直接领奖结算！');
+      loadGmState();
+    } else {
+      showGmFormMsg('操作失败');
+    }
+  };
+  document.getElementById('btn-gm-egg-finish').onclick = async () => {
+    const r = await httpPost('/api/gm/egg_finish_now');
+    if (r && r.ok) {
+      showGmFormMsg(r.egg_id ? '当前源码蛋已孵熟，回培养器直接开蛋！' : '培养器中当前没有正在孵化的蛋');
+      loadGmState();
+    } else {
+      showGmFormMsg('操作失败');
+    }
+  };
+  document.getElementById('btn-gm-furn-all').onclick = async () => {
+    const r = await httpPost('/api/gm/unlock_all_furniture');
+    if (r && r.ok) {
+      showGmFormMsg('已解锁全部 ' + r.count + ' 件家具，游戏内重新打开装扮即可使用！');
+      loadGmState();
+    } else {
+      showGmFormMsg('操作失败');
+    }
+  };
+  document.getElementById('btn-gm-save').onclick = async () => {
+    if (window.__brandId === 'trainer' && gmUser) {
+      const u = JSON.parse(JSON.stringify(gmUser));
+      u.nick = document.getElementById('gm-nick').value || u.nick;
+      u.gold = parseInt(document.getElementById('gm-gold').value, 10) || 0;
+      u.step = parseInt(document.getElementById('gm-step').value, 10) || 0;
+      u.blocks = gmBlocks.slice();
+      u.handbook = gmHandbook.map((g) => ({ handbook_id: g.handbook_id, elfs: g.elfs.map((e) => ({ id: e.id, get_time: e.get_time, new_inelligence_flag: !!e.new_inelligence_flag })) }));
+      u.handbook_show_ids = gmShowIds.slice();
+      if (gmIncubated) {
+        const inc = JSON.parse(JSON.stringify(gmIncubated));
+        inc.incubated_egg_id = Math.max(0, parseInt(document.getElementById('gm-egg-inc').value, 10) || 0);
+        inc.remain_seconds = Math.max(0, parseInt(document.getElementById('gm-egg-remain').value, 10) || 0);
+        inc.result_elf_id = Math.max(0, parseInt(document.getElementById('gm-egg-result').value, 10) || 0);
+        u.incubated = inc;
+      }
+      const r = await ipcRenderer.invoke('gm-set', { user: u });
+      if (r && r.state) { gmFormDirty = false; showGmFormMsg('✓ 保存成功，游戏内重新登录生效'); refreshStatus(); loadGmState(); }
+      else { showGmFormMsg('✗ 保存失败: ' + ((r && r.error) || '未知错误')); }
+    } else {
+      document.getElementById('btn-gm-save-json').click();
+    }
+  };
+  document.getElementById('gm-form').addEventListener('input', () => { gmFormDirty = true; }, true);
+  document.getElementById('gm-form').addEventListener('change', () => { gmFormDirty = true; }, true);
+  async function refreshStatus() { const log = document.getElementById('log'); if (!serverRunning) { document.getElementById('stat-rules').textContent = '-'; document.getElementById('stat-assets').textContent = '-'; document.getElementById('stat-cache-files').textContent = '-'; document.getElementById('stat-cache-size').textContent = '-'; document.getElementById('stat-server').innerHTML = '<span style="color:var(--red);">未运行</span>'; log.innerText = '私服未运行，请先到「总览」标签启动私服'; return; } const s = await ipcRenderer.invoke('get-status'); if (s.error) { log.innerText = '错误: ' + s.error; return; } if (s.brand) { window.__brandId = s.brand.id; const logoEl = document.getElementById('brand-logo'); const sel = document.getElementById('brand-switch'); if (logoEl && s.brand.logo) logoEl.textContent = s.brand.logo; if (sel) sel.value = s.brand.id; if (typeof updateTobNotice === 'function') updateTobNotice(s.brand); } const cache = s.cache || { files: 0, bytes: 0 }; const gs = s.gameServer || {}; document.getElementById('stat-rules').textContent = s.rules || 0; document.getElementById('stat-assets').textContent = s.assets || 0; document.getElementById('stat-cache-files').textContent = cache.files || 0; document.getElementById('stat-cache-size').textContent = formatBytes(cache.bytes || 0); if (gs.online && gs.user) { document.getElementById('stat-server').innerHTML = '<span style="color:var(--green);">在线</span>'; } else { document.getElementById('stat-server').innerHTML = '<span style="color:var(--red);">未登录</span>'; } if (!s.recent || s.recent.length === 0) { log.innerText = '（还没有请求，先打开游戏窗口）'; return; } const lines = s.recent.map((r) => { const tagMap = { 'game-server': 'game-server', cache: 'cache', mock: 'mock', local: 'local', proxy: 'proxy', 'catch-all': 'catch-all', direct: 'direct' }; const tag = tagMap[r.hit] || 'error'; const tagText = r.hit === 'mock' ? ('mock:' + (r.rule || '')) : r.hit; return r.t + ' <span class="tag ' + tag + '">' + tagText + '</span> ' + r.method + ' ' + r.url; }); log.innerHTML = lines.join('\n'); }
+  document.querySelectorAll('.collapse > .head').forEach(h => { h.onclick = () => { const sec = h.parentElement; sec.classList.toggle('open'); const toggle = h.querySelector('.toggle'); if (toggle) { toggle.textContent = sec.classList.contains('open') ? '▼ 点击收起' : '▶ 点击展开'; } }; });
+  async function loadFileContent(type, ipcName, infoId, contentId) { const infoEl = document.getElementById(infoId); const contentEl = document.getElementById(contentId); infoEl.textContent = '加载中...'; const data = await ipcRenderer.invoke(ipcName); if (data && data.error) { contentEl.textContent = '加载失败: ' + data.error; infoEl.textContent = '✗ 失败'; return; } if (type === 'rules') { const count = Array.isArray(data) ? data.length : 0; const auto = Array.isArray(data) ? data.filter(r => r._meta && r._meta.autoGenerated).length : 0; infoEl.textContent = '共 ' + count + ' 条（手动 ' + (count - auto) + ' + 自动 ' + auto + '）'; } else if (type === 'contracts') { infoEl.textContent = '共 ' + Object.keys(data || {}).length + ' 个 API'; } else if (type === 'session') { if (!data) { contentEl.textContent = '（还没有录制数据，先在直连模式下录制一次）'; infoEl.textContent = '无数据'; return; } infoEl.textContent = '共 ' + (data.totalRecords || 0) + ' 条记录'; } else if (type === 'flow') { infoEl.textContent = '共 ' + ((data && data.calls) ? data.calls.length : 0) + ' 次调用'; } contentEl.textContent = JSON.stringify(data, null, 2); }
+  document.getElementById('btn-file-rules-refresh').onclick = () => loadFileContent('rules', 'get-file-rules', 'file-rules-info', 'file-rules-content');
+  document.getElementById('btn-file-contracts-refresh').onclick = () => loadFileContent('contracts', 'get-contracts', 'file-contracts-info', 'file-contracts-content');
+  document.getElementById('btn-file-session-refresh').onclick = () => loadFileContent('session', 'get-file-session', 'file-session-info', 'file-session-content');
+  document.getElementById('btn-file-flow-refresh').onclick = () => loadFileContent('flow', 'get-flow', 'file-flow-info', 'file-flow-content');
+  // ==================== README 查看 ====================
+  // 轻量 Markdown 渲染器（仅覆盖 README 用到的语法：标题/代码块/行内代码/列表/引用/表格/链接/粗斜体/分隔线）
+  function renderMarkdown(text) {
+    if (!text) return '';
+    function escapeHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function inline(s) {
+      return s
+        .replace(/@@CB(\d+)@@/g, (m, idx) => codeBlocks[parseInt(idx, 10)])
+        .replace(/@@IC(\d+)@@/g, (m, idx) => inlineCodes[parseInt(idx, 10)])
+        .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+        .replace(/__([^_]+)__/g, '<b>$1</b>')
+        .replace(/\*([^*]+)\*/g, '<i>$1</i>')
+        .replace(/_([^_]+)_/g, '<i>$1</i>')
+        .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img alt="$1" src="$2">')
+        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    }
+    const codeBlocks = [];
+    text = text.replace(/```(\w*)\n?([\s\S]*?)```/g, (m, lang, code) => {
+      const idx = codeBlocks.length;
+      codeBlocks.push('<pre><code>' + escapeHtml(code.replace(/\n$/, '')) + '</code></pre>');
+      return '@@CB' + idx + '@@';
+    });
+    const inlineCodes = [];
+    text = text.replace(/`([^`]+)`/g, (m, code) => {
+      const idx = inlineCodes.length;
+      inlineCodes.push('<code>' + escapeHtml(code) + '</code>');
+      return '@@IC' + idx + '@@';
+    });
+    const lines = text.split('\n');
+    const out = [];
+    let i = 0, inList = null, inTable = false, tableRows = [];
+    function closeList() { if (inList) { out.push('</' + inList + '>'); inList = null; } }
+    function closeTable() {
+      if (!inTable) return;
+      const html = tableRows.map((row, idx) => {
+        if (idx === 1 && /^[\s\-:|]+$/.test(row)) return '';
+        const cells = row.split('|').map(c => c.trim());
+        const tag = (idx === 0) ? 'th' : 'td';
+        return '<tr>' + cells.map(c => '<' + tag + '>' + inline(c) + '</' + tag + '>').join('') + '</tr>';
+      }).filter(Boolean).join('');
+      out.push('<table>' + html + '</table>');
+      inTable = false; tableRows = [];
+    }
+    function flushBlocks() { closeList(); closeTable(); }
+    while (i < lines.length) {
+      const line = lines[i];
+      const cbMatch = line.match(/^@@CB(\d+)@@$/);
+      if (cbMatch) { flushBlocks(); out.push(codeBlocks[parseInt(cbMatch[1], 10)]); i++; continue; }
+      const hMatch = line.match(/^(#{1,6})\s+(.*)$/);
+      if (hMatch) { flushBlocks(); const lv = hMatch[1].length; out.push('<h' + lv + '>' + inline(hMatch[2]) + '</h' + lv + '>'); i++; continue; }
+      if (/^---+\s*$/.test(line) || /^\*\*\*+\s*$/.test(line)) { flushBlocks(); out.push('<hr>'); i++; continue; }
+      if (/^>/.test(line)) {
+        flushBlocks();
+        const ql = [];
+        while (i < lines.length && /^>/.test(lines[i])) { const m = lines[i].match(/^>\s?(.*)$/); ql.push(m ? m[1] : ''); i++; }
+        out.push('<blockquote>' + inline(ql.join('<br>')) + '</blockquote>');
+        continue;
+      }
+      if (/^\|.*\|\s*$/.test(line)) { closeList(); inTable = true; tableRows.push(line.trim().replace(/^\|\s*/, '').replace(/\s*\|$/, '')); i++; continue; }
+      else if (inTable) { closeTable(); }
+      const ulMatch = line.match(/^\s*[-*+]\s+(.*)$/);
+      if (ulMatch) { if (inList !== 'ul') { closeList(); out.push('<ul>'); inList = 'ul'; } out.push('<li>' + inline(ulMatch[1]) + '</li>'); i++; continue; }
+      const olMatch = line.match(/^\s*\d+\.\s+(.*)$/);
+      if (olMatch) { if (inList !== 'ol') { closeList(); out.push('<ol>'); inList = 'ol'; } out.push('<li>' + inline(olMatch[1]) + '</li>'); i++; continue; }
+      if (line.trim() === '') { flushBlocks(); i++; continue; }
+      flushBlocks();
+      const pl = [];
+      while (i < lines.length && lines[i].trim() !== '' &&
+             !/^(#{1,6})\s+/.test(lines[i]) &&
+             !/^\s*[-*+]\s+/.test(lines[i]) &&
+             !/^\s*\d+\.\s+/.test(lines[i]) &&
+             !/^>/.test(lines[i]) &&
+             !/^\|.*\|\s*$/.test(lines[i]) &&
+             !/^---+\s*$/.test(lines[i]) &&
+             !/^@@CB\d+@@$/.test(lines[i])) { pl.push(lines[i]); i++; }
+      if (pl.length > 0) out.push('<p>' + inline(pl.join(' ')) + '</p>');
+    }
+    flushBlocks();
+    return out.join('\n');
+  }
+  let readmeLoaded = false;
+  let readmeExpanded = false;
+  async function loadReadme() {
+    const infoEl = document.getElementById('readme-info');
+    const contentEl = document.getElementById('readme-content');
+    infoEl.textContent = '加载中...';
+    contentEl.innerHTML = '<span style="color:var(--text-muted);">加载中...</span>';
+    const r = await ipcRenderer.invoke('get-readme');
+    if (!r || !r.ok) { contentEl.innerHTML = '<span style="color:var(--red);">加载失败：' + (r && r.error ? r.error : '未知错误') + '</span><br><span style="color:var(--text-muted);font-size:11px;">路径：' + (r && r.path ? r.path : '') + '</span>'; infoEl.textContent = '✗ 失败'; return; }
+    contentEl.innerHTML = renderMarkdown(r.content);
+    infoEl.textContent = '✓ 已加载 (' + r.content.length + ' 字符)';
+    readmeLoaded = true;
+  }
+  document.getElementById('btn-readme-toggle').onclick = async () => {
+    const panel = document.getElementById('readme-panel');
+    const btn = document.getElementById('btn-readme-toggle');
+    readmeExpanded = !readmeExpanded;
+    if (readmeExpanded) {
+      panel.style.display = 'block';
+      btn.textContent = '▼ 点击收起';
+      if (!readmeLoaded) await loadReadme();
+    } else {
+      panel.style.display = 'none';
+      btn.textContent = '▶ 点击展开';
+    }
+  };
+  document.getElementById('btn-readme-refresh').onclick = async () => {
+    readmeLoaded = false;
+    const panel = document.getElementById('readme-panel');
+    if (panel.style.display !== 'none') await loadReadme();
+    else { const infoEl = document.getElementById('readme-info'); infoEl.textContent = '✓ 已刷新，点展开查看'; setTimeout(() => { if (!readmeLoaded) infoEl.textContent = ''; }, 2000); }
+  };
+  document.getElementById('btn-readme-show-folder').onclick = () => ipcRenderer.send('show-readme-in-folder');
+  // ==================== 品牌切换 ====================
+  async function loadBrandSwitcher() {
+    const sel = document.getElementById('brand-switch');
+    const logoEl = document.getElementById('brand-logo');
+    if (!sel) return;
+    const current = await ipcRenderer.invoke('get-current-brand');
+    const list = await ipcRenderer.invoke('list-brands');
+    if (!list || list.error) { sel.innerHTML = '<option value="">无品牌</option>'; return; }
+    sel.innerHTML = list.map(b =>
+      '<option value="' + b.id + '">' + (b.logo || '') + ' ' + b.name + (b.version ? ' ' + b.version : '') + '</option>'
+    ).join('');
+    if (current && !current.error) {
+      sel.value = current.id;
+      if (logoEl) logoEl.textContent = current.logo || '🎮';
+    }
+    sel.onchange = async () => {
+      const id = sel.value;
+      if (!id) return;
+      const label = sel.options[sel.selectedIndex].text.trim();
+      if (!confirm('确认切换到 ' + label + '？\n\n切换会：\n• 关闭当前游戏窗口\n• 重新加载 server 模块和规则\n• 切换缓存目录\n\n需要重新打开游戏。')) {
+        const c = await ipcRenderer.invoke('get-current-brand');
+        if (c && !c.error) sel.value = c.id;
+        return;
+      }
+      const r = await ipcRenderer.invoke('set-brand', id);
+      if (r.ok) {
+        const nb = r.brand;
+        if (logoEl) logoEl.textContent = nb.logo || '🎮';
+        alert('已切换到 ' + nb.name + '。\n\n请重新打开游戏窗口。');
+        refreshStatus();
+      } else {
+        alert('切换失败: ' + (r.error || '未知错误'));
+        const c = await ipcRenderer.invoke('get-current-brand');
+        if (c && !c.error) sel.value = c.id;
+      }
+    };
+  }
+  loadBrandSwitcher();
+  checkServer(); refreshStatus(); loadGmState(); loadVtime(); refreshRecStatus();
+  setInterval(() => { checkServer(); }, 5000);
+  setInterval(() => { refreshStatus(); loadGmState(); refreshRecStatus(); }, 4000);
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+[
+  {
+    "id": "manual_block_tingyun_get",
+    "match": { "method": "GET", "url": "beacon.tingyun.com" },
+    "status": 200,
+    "body": ""
+  },
+  {
+    "id": "manual_block_tingyun_post",
+    "match": { "method": "POST", "url": "beacon.tingyun.com" },
+    "status": 200,
+    "body": ""
+  },
+  {
+    "id": "manual_block_sentry_get",
+    "match": { "method": "GET", "url": "sentry.codemao.cn" },
+    "status": 200,
+    "body": ""
+  },
+  {
+    "id": "manual_block_sentry_post",
+    "match": { "method": "POST", "url": "sentry.codemao.cn" },
+    "status": 200,
+    "body": ""
+  },
+  {
+    "id": "manual_captcha_rule_v3",
+    "match": { "method": "POST", "url": "/captcha/rule/v3" },
+    "status": 200,
+    "body": { "rule": "DEFAULT", "appid": "", "ticket": "offline-captcha-ticket" }
+  },
+  {
+    "id": "manual_tiger_login_security",
+    "match": { "method": "POST", "url": "/tiger/v3/web/accounts/login/security" },
+    "status": 200,
+    "body": {
+      "auth": { "token": "offline-local-token", "phone_number": "" },
+      "user_info": { "id": 1000001, "nickname": "彪悍勇猛白日海" }
+    }
+  }
+]
