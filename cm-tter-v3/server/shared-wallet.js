@@ -1,9 +1,10 @@
 /**
- * 双端共享钱包（源码精灵 trainer ↔ 通天塔 tob）
+ * 双端共享钱包（源码精灵 trainer ↔ 通天塔 tob ↔ 源码大富翁 monopoly）
  *
- * 实时同步两端互通资产：
+ * 实时同步各端互通资产：
  *   - gold（源码晶石）
- *   - egg_list（源码蛋库存：trainer 的 incubated.egg_list ↔ tob 的 eggs_info.had_gain_eggs）
+ *   - egg_list（源码蛋库存：含普通/稀有/传说/星光/赤星及 210–219 故宫神兽与限定专属蛋）
+ *   - dice（源码大富翁投掷次数：通天塔通关/排位胜利/源码精灵日常均可累计）
  *   - nick（训练师昵称）
  *
  * 持久化至 server/shared-wallet.json（本地运行时文件，不入 git）。
@@ -14,6 +15,7 @@ const path = require('path');
 
 const WALLET_PATH = path.join(__dirname, 'shared-wallet.json');
 const DEFAULT_EGG_IDS = [201, 202, 203, 205];
+const DEFAULT_DICE = 5;
 
 function normalizeEggList(list) {
   const map = new Map();
@@ -21,7 +23,12 @@ function normalizeEggList(list) {
   if (Array.isArray(list)) {
     for (const it of list) {
       if (!it || !it.egg_id) continue;
-      map.set(Number(it.egg_id), Math.max(0, Number(it.count) || 0));
+      const eid = Number(it.egg_id);
+      const cnt = Math.max(0, Number(it.count) || 0);
+      // 基础 4 种始终保留；限定/故宫蛋 (204, 210-219 等) 数量 > 0 时保留，避免污染未拥有列表
+      if (DEFAULT_EGG_IDS.includes(eid) || cnt > 0) {
+        map.set(eid, cnt);
+      }
     }
   }
   return Array.from(map.entries())
@@ -38,6 +45,7 @@ function readWallet() {
       gold: typeof raw.gold === 'number' ? raw.gold : 0,
       nick: typeof raw.nick === 'string' ? raw.nick : '',
       egg_list: normalizeEggList(raw.egg_list),
+      dice: typeof raw.dice === 'number' ? Math.max(0, raw.dice) : DEFAULT_DICE,
       updatedAt: raw.updatedAt || null,
     };
   } catch (e) {
@@ -47,10 +55,15 @@ function readWallet() {
 
 function writeWallet(wallet) {
   try {
+    const prev = readWallet();
+    const diceVal = typeof wallet.dice === 'number'
+      ? Math.max(0, wallet.dice)
+      : (prev ? prev.dice : DEFAULT_DICE);
     const out = {
       gold: Math.max(0, Number(wallet.gold) || 0),
       nick: String(wallet.nick || ''),
       egg_list: normalizeEggList(wallet.egg_list),
+      dice: diceVal,
       updatedAt: new Date().toISOString(),
     };
     fs.writeFileSync(WALLET_PATH, JSON.stringify(out, null, 2));
@@ -93,6 +106,7 @@ function pullIntoUser(user, brand) {
       gold: user.gold || 0,
       nick: user.nick || '',
       egg_list: extractUserEggs(user, brand),
+      dice: DEFAULT_DICE,
     });
     return;
   }
@@ -104,16 +118,64 @@ function pullIntoUser(user, brand) {
 // 将当前品牌用户的最新资产推送到共享钱包
 function pushFromUser(user, brand) {
   if (!user) return;
+  const prev = readWallet();
   writeWallet({
     gold: user.gold || 0,
     nick: user.nick || '',
     egg_list: extractUserEggs(user, brand),
+    dice: prev ? prev.dice : DEFAULT_DICE,
   });
+}
+
+// 跨端原子增量发奖（供大富翁、通天塔排位/过关、源码精灵日常直接调用）
+function grantReward({ gold = 0, eggs = [], dice = 0 } = {}) {
+  const cur = readWallet() || {
+    gold: 2000,
+    nick: '彪悍勇猛白日海',
+    egg_list: normalizeEggList([]),
+    dice: DEFAULT_DICE,
+  };
+  const map = new Map();
+  for (const row of normalizeEggList(cur.egg_list)) {
+    map.set(row.egg_id, row.count);
+  }
+  if (Array.isArray(eggs)) {
+    for (const item of eggs) {
+      if (!item || !item.egg_id) continue;
+      const eid = Number(item.egg_id);
+      const delta = Number(item.count || item.num || 1);
+      map.set(eid, Math.max(0, (map.get(eid) || 0) + delta));
+    }
+  }
+  const nextEggs = Array.from(map.entries()).map(([egg_id, count]) => ({ egg_id, count }));
+  return writeWallet({
+    gold: Math.max(0, (cur.gold || 0) + Number(gold || 0)),
+    nick: cur.nick || '',
+    egg_list: nextEggs,
+    dice: Math.max(0, (cur.dice || 0) + Number(dice || 0)),
+  });
+}
+
+function consumeDice(n = 1) {
+  const cur = readWallet() || {
+    gold: 2000,
+    nick: '彪悍勇猛白日海',
+    egg_list: normalizeEggList([]),
+    dice: DEFAULT_DICE,
+  };
+  if (cur.dice < n) return { ok: false, dice: cur.dice };
+  const next = writeWallet(Object.assign({}, cur, { dice: cur.dice - n }));
+  return { ok: true, dice: next ? next.dice : cur.dice - n };
 }
 
 function resetWallet(user, brand) {
   if (user) {
-    pushFromUser(user, brand);
+    writeWallet({
+      gold: user.gold || 0,
+      nick: user.nick || '',
+      egg_list: extractUserEggs(user, brand),
+      dice: DEFAULT_DICE,
+    });
   } else if (fs.existsSync(WALLET_PATH)) {
     try { fs.unlinkSync(WALLET_PATH); } catch (e) {}
   }
@@ -121,9 +183,13 @@ function resetWallet(user, brand) {
 
 module.exports = {
   WALLET_PATH,
+  DEFAULT_DICE,
   readWallet,
+  writeWallet,
   pullIntoUser,
   pushFromUser,
+  grantReward,
+  consumeDice,
   resetWallet,
   normalizeEggList,
 };

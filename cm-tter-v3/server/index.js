@@ -27,6 +27,7 @@ const brandConfig = require('./brand-config');
 const staticRouter = require('./static-router');
 const proxy = require('./proxy');
 const recorder = require('./recorder');
+const monopolyServer = require('./monopoly-server');
 
 // 当前品牌（启动时从 brands.json 读取，运行时可切换）
 let currentBrand = brandConfig.getCurrentBrand();
@@ -87,7 +88,7 @@ function maybeAutoSwitchBrand(origUrl) {
     const u = url.parse(origUrl);
     const host = (u.hostname || '').toLowerCase();
     const pn = (u.pathname || '/').toLowerCase();
-    const isEntryDoc = (pn === '/' || pn === '' || pn === '/index.html');
+    const isEntryDoc = (pn === '/' || pn === '' || pn === '/index.html' || pn === '/tower' || pn === '/tower/');
     if (!isEntryDoc) return;
     let targetBrand = null;
     if (host === 'tob.codemao.cn') targetBrand = 'tob';
@@ -516,6 +517,18 @@ function createServer() {
       }
     }
 
+    // 源码大富翁 · 故宫神兽典藏版（内嵌独立可玩页面，实时同步共享钱包）
+    if (pathname === '/__monopoly' || pathname === '/__monopoly/') {
+      try {
+        const html = fs.readFileSync(path.join(__dirname, 'monopoly.html'), 'utf8');
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        return res.end(html);
+      } catch (e) {
+        res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('monopoly.html not found: ' + e.message);
+      }
+    }
+
     if (pathname === '/__reload') {
       loadRules();
       res.writeHead(200, applyCors(req, { 'Content-Type': 'application/json; charset=utf-8' }));
@@ -599,8 +612,8 @@ function createServer() {
       return res.end(JSON.stringify(r));
     }
 
-    // --- 私服服务端路由：/api/* ---
-    if (pathname.startsWith('/api/')) {
+    // --- 私服服务端路由：/api/* 与 /v2/activity-chess/*（源码大富翁原版接口） ---
+    if (pathname.startsWith('/api/') || pathname.startsWith('/v2/activity-chess/')) {
       readBody(req, (err, body) => {
         if (err) {
           res.writeHead(500, applyCors(req, { 'Content-Type': 'application/json; charset=utf-8' }));
@@ -608,8 +621,18 @@ function createServer() {
         }
         let parsedBody = null;
         const ct = (req.headers['content-type'] || '');
-        if (ct.includes('application/json') && body.length > 0) {
+        if ((ct.includes('application/json') || body.length > 0) && body.length > 0) {
           try { parsedBody = JSON.parse(body.toString('utf8')); } catch (e) {}
+        }
+        const monopolyRet = monopolyServer.handleApi(req.method, pathname, parsedBody, parsed.query);
+        if (monopolyRet !== null) {
+          const [status, result] = monopolyRet;
+          const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+          applyCors(req, headers);
+          res.writeHead(status, headers);
+          res.end(JSON.stringify(result));
+          pushReqLog({ t: new Date().toISOString(), method: req.method, url: pathname, hit: 'monopoly' });
+          return;
         }
         const ret = gameServer.handleApi(req.method, pathname, parsedBody, parsed.query);
         // handleApi 返回 null 表示未命中（tob 第一阶段所有非 GM/登录接口都返回 null）
@@ -862,6 +885,25 @@ function createServer() {
       if (err) {
         res.writeHead(500, applyCors(req, { 'Content-Type': 'text/plain; charset=utf-8' }));
         return res.end('body read error: ' + err.message);
+      }
+
+      // 0. 源码大富翁原版接口代理拦截 (/v2/activity-chess/*)
+      const parsedOrigForMonopoly = url.parse(origUrl, true);
+      if ((parsedOrigForMonopoly.pathname || '').startsWith('/v2/activity-chess/')) {
+        let parsedBody = null;
+        if (body.length > 0) {
+          try { parsedBody = JSON.parse(body.toString('utf8')); } catch (e) {}
+        }
+        const mRet = monopolyServer.handleApi(req.method, parsedOrigForMonopoly.pathname, parsedBody, parsedOrigForMonopoly.query);
+        if (mRet !== null) {
+          const [status, result] = mRet;
+          const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+          applyCors(req, headers);
+          res.writeHead(status, headers);
+          res.end(JSON.stringify(result));
+          pushReqLog({ t: new Date().toISOString(), method: req.method, url: origUrl, hit: 'monopoly' });
+          return;
+        }
       }
 
       // 1. game-server：处理核心 API（登录/用户信息/邮件/红点等）

@@ -253,6 +253,8 @@ const REDEEM_CODES = {
   GOLD99999: { rewards: [{ id: 800, num: 99999 }], reward_elfs: [] },
   EGG202:    { rewards: [{ id: 201, num: 3 }, { id: 202, num: 3 }, { id: 203, num: 2 }, { id: 205, num: 1 }], reward_elfs: [] },
   OPENSRC:   { rewards: [{ id: 800, num: 8888 }, { id: 100, num: 10 }], reward_elfs: [] },
+  GUGONG:    { rewards: [{ id: 210, num: 1 }, { id: 211, num: 1 }, { id: 800, num: 2000 }], reward_elfs: [] },
+  PALACE7:   { rewards: [{ id: 211, num: 1 }, { id: 212, num: 1 }, { id: 213, num: 1 }, { id: 214, num: 1 }, { id: 215, num: 1 }, { id: 216, num: 1 }, { id: 217, num: 1 }], reward_elfs: [] },
 };
 
 // 默认邮件
@@ -619,10 +621,17 @@ function rollEggGasha(eggId, user) {
   const pool = (gameData.eggPools && gameData.eggPools[String(eggId)]) || [];
   const fixedRewards = [];
   const randomCandidates = [];
+  let guaranteedElfId = 0;
 
   for (const row of pool) {
     if (row.randomMode === 0) {
-      if (row.itemValue > 0) fixedRewards.push({ id: row.itemId, num: row.itemValue });
+      // 专属定向蛋（如 211-217 故宫神兽、218 闪耀涂涂狐、219 卓越派派龟）以 randomMode=0 指定必出精灵
+      const isSprite = !!(gameData.sprites && gameData.sprites[String(row.itemId)]) || (row.itemId >= 1000 && row.itemId < 10000);
+      if (isSprite) {
+        guaranteedElfId = row.itemId;
+      } else if (row.itemValue > 0) {
+        fixedRewards.push({ id: row.itemId, num: row.itemValue });
+      }
     } else if (row.randomMode === 1 && row.prob > 0) {
       randomCandidates.push(row);
     }
@@ -632,8 +641,8 @@ function rollEggGasha(eggId, user) {
     fixedRewards.push({ id: 800, num: 300 });
   }
 
-  let pickedElfId = 0;
-  if (randomCandidates.length > 0) {
+  let pickedElfId = guaranteedElfId;
+  if (!pickedElfId && randomCandidates.length > 0) {
     const totalW = randomCandidates.reduce((s, r) => s + r.prob, 0);
     let r = Math.random() * totalW;
     for (const c of randomCandidates) {
@@ -644,7 +653,7 @@ function rollEggGasha(eggId, user) {
       }
     }
     if (!pickedElfId) pickedElfId = randomCandidates[0].itemId;
-  } else {
+  } else if (!pickedElfId) {
     const owned = (user.elfs || []).map(e => e.elf_id);
     pickedElfId = owned.length ? owned[Math.floor(Math.random() * owned.length)] : 1021;
   }
@@ -715,14 +724,18 @@ function resetAnswerState() {
 }
 resetAnswerState();
 
-function pickRandomQuestions(n) {
-  const all = questionBank.questions.slice();
-  for (let i = all.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [all[i], all[j]] = [all[j], all[i]];
+function pickRandomQuestions(n, answerType) {
+  let pool = questionBank.questions.slice();
+  if (answerType) {
+    const byTower = pool.filter(q => q._answer_type === answerType);
+    if (byTower.length >= n) pool = byTower;
   }
-  return all.slice(0, Math.min(n, all.length)).map(q => {
-    const { correct_submit_id, analysis, ...publicFields } = q;
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, Math.min(n, pool.length)).map(q => {
+    const { correct_submit_id, correct_submit_ids, correct_judge_id, analysis, _answer_type, ...publicFields } = q;
     return publicFields;
   });
 }
@@ -871,6 +884,7 @@ function handleApi(method, reqPath, body, query) {
   const user = gameState.user;
 
   if (p === 'trainer/user/get_info') {
+    if (user) sharedWallet.pullIntoUser(user, 'trainer');
     return [200, user || {}];
   }
   if (p === 'trainer/user/redpoint') {
@@ -1248,12 +1262,14 @@ function handleApi(method, reqPath, body, query) {
   // ==================== 源码蛋培养器（放蛋 / 加速 / 收获全闭环） ====================
 
   if (p === 'trainer/incubated/info' && m === 'GET') {
+    if (user) sharedWallet.pullIntoUser(user, 'trainer');
     return [200, user ? (user.incubated || {}) : {}];
   }
 
   // POST /trainer/incubated/do — 放入源码蛋开始孵化
   if (p === 'trainer/incubated/do' && m === 'POST') {
     if (!user) return [200, { remain_seconds: 0 }];
+    sharedWallet.pullIntoUser(user, 'trainer');
     const eggId = Number(body && body.egg_id);
     if (!eggId) return [400, { error: 'invalid egg_id' }];
     const inc = user.incubated;
@@ -1450,6 +1466,7 @@ function handleApi(method, reqPath, body, query) {
     }
     grantRewards(user, nextRec.rewards || []);
     syncSessionAndSave();
+    sharedWallet.grantReward({ dice: 1 });
     return [200, nextRec.rewards || []];
   }
 
@@ -1658,7 +1675,7 @@ function handleApi(method, reqPath, body, query) {
     if (answerState.ticket > 0) answerState.ticket--;
     const n = config.questions_per_round || 5;
     answerState.answer_type = Number(q.answer_type || 1);
-    answerState.currentQuestions = pickRandomQuestions(n);
+    answerState.currentQuestions = pickRandomQuestions(n, answerState.answer_type);
     answerState.record_id = Math.floor(Math.random() * 90000000) + 10000000;
     answerState.currentIndex = 0;
     answerState.integral = 0;
@@ -1680,8 +1697,23 @@ function handleApi(method, reqPath, body, query) {
     if (!question) {
       return [200, { correct: false, integral: answerState.integral, choice_answer: choiceArr, judge_answer: 0, analysis: '<p>题目不存在</p>' }];
     }
-    const userAnswer = Number(choiceArr[0]);
-    const isCorrect = (userAnswer === question.correct_submit_id);
+    const rawJudge = body && body.judge_answer;
+    let isCorrect = false;
+    let respChoice = [];
+    let respJudge = 0;
+    if (question.correct_judge_id !== undefined && question.correct_judge_id !== null) {
+      respJudge = Number(question.correct_judge_id);
+      isCorrect = (Number(rawJudge) === respJudge);
+    } else if (Array.isArray(question.correct_submit_ids) && question.correct_submit_ids.length > 0) {
+      const expected = question.correct_submit_ids.map(String);
+      const userArr = choiceArr.map(String);
+      respChoice = question.correct_submit_ids.map(Number);
+      isCorrect = userArr.length === expected.length && expected.every(id => userArr.indexOf(id) !== -1);
+    } else {
+      const userAnswer = Number(choiceArr[0]);
+      respChoice = [question.correct_submit_id];
+      isCorrect = (userAnswer === Number(question.correct_submit_id));
+    }
 
     let expInfo;
     if (isCorrect) {
@@ -1703,12 +1735,12 @@ function handleApi(method, reqPath, body, query) {
     }
 
     answerState.currentIndex++;
-    answerState.answers.push({ question_id: qid, choice_answer: choiceArr, correct: isCorrect });
+    answerState.answers.push({ question_id: qid, choice_answer: choiceArr, judge_answer: rawJudge, correct: isCorrect });
     return [200, Object.assign({
       correct: isCorrect,
       integral: answerState.integral,
-      choice_answer: [question.correct_submit_id],
-      judge_answer: 0,
+      choice_answer: respChoice,
+      judge_answer: respJudge,
       analysis: question.analysis || '',
     }, expInfo ? { exp_info: expInfo } : {})];
   }

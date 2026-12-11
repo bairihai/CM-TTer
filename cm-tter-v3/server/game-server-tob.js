@@ -53,7 +53,93 @@ const KNOWN_API_PATHS = [
   '/explore/run_operation_question',
   '/explore/skip_question',
   '/explore/request_settle',
+  // 通天塔排位赛与赛季（复活版，达博士1段赠 219 卓越派派龟专属蛋）
+  '/games/now',
+  '/game/my',
+  '/game/rank',
+  '/game/team/rank',
+  '/ranking_race/get_info',
+  '/ranking_race/match',
+  '/ranking_race/prepare_answer',
+  '/ranking_race/answer_choice_question',
+  '/ranking_race/answer_blank_question',
+  '/ranking_race/answer_yesno_question',
+  '/ranking_race/answer_operation_question',
+  '/ranking_race/settle',
+  '/ranking_race/escape',
+  '/ranking_race/list_ranking',
+  '/ranking_race/list_history_ranking',
+  // 每日签到、积分奖励与公告配置
+  '/checkin/get_info',
+  '/checkin/recv_reward',
+  '/scorereward/get_reward_info',
+  '/scorereward/recv_reward',
+  '/notice/config_url',
+  '/notice/post_url',
+  '/notice/user',
+  // 通天塔官网 (/tower/#/home & /winners) 离线复活接口
+  '/config',
+  '/tiger/tob/rank',
+  '/tiger/tob/user',
+  '/tob/website/configs',
+  '/tob/website/resources',
+  '/tob/website/resource_tags',
 ];
+
+const TOWER_ARCHIVE_PATH = path.join(__dirname, 'rules-tob', 'tower-website-archive.json');
+let towerArchive = { configs: {}, tags: {}, resources: {} };
+try {
+  if (fs.existsSync(TOWER_ARCHIVE_PATH)) {
+    towerArchive = JSON.parse(fs.readFileSync(TOWER_ARCHIVE_PATH, 'utf8'));
+  }
+} catch (e) {
+  console.log('[game-server-tob] 官网离线快照加载失败:', e.message);
+}
+
+// 排位赛段位阶梯（官服段位体系，博士1段 1200 分解锁 219 卓越派派龟专属蛋）
+const QUALIFIER_SEGMENTS = [
+  { min: 0,    name: '青铜学徒', icon: 'qualifier_rank_1_png', levelup: 200 },
+  { min: 200,  name: '白银编程手', icon: 'qualifier_rank_2_png', levelup: 200 },
+  { min: 400,  name: '黄金架构师', icon: 'qualifier_rank_3_png', levelup: 200 },
+  { min: 600,  name: '铂金算法师', icon: 'qualifier_rank_4_png', levelup: 300 },
+  { min: 900,  name: '钻石极客', icon: 'qualifier_rank_5_png', levelup: 300 },
+  { min: 1200, name: '博士1段', icon: 'qualifier_rank_6_png', levelup: 400, isDoctor: true },
+  { min: 1600, name: '博士2段', icon: 'qualifier_rank_7_png', levelup: 500, isDoctor: true },
+  { min: 2100, name: '通天宗师', icon: 'qualifier_rank_8_png', levelup: 0,   isDoctor: true },
+];
+
+function getSegmentByScore(score) {
+  const s = Math.max(0, Number(score) || 0);
+  let idx = 0;
+  for (let i = 0; i < QUALIFIER_SEGMENTS.length; i++) {
+    if (s >= QUALIFIER_SEGMENTS[i].min) idx = i;
+  }
+  const cur = QUALIFIER_SEGMENTS[idx];
+  const next = QUALIFIER_SEGMENTS[idx + 1] || null;
+  return {
+    idx,
+    name: cur.name,
+    icon: cur.icon,
+    isDoctor: !!cur.isDoctor,
+    levelup_points: cur.levelup || 400,
+    upgrade_need: next ? Math.max(0, next.min - s) : -1,
+  };
+}
+
+const QUALIFIER_SEASONS = [
+  { entity: { id: 3, name: 'S3赛季 · 彩虹桥计划' } },
+  { entity: { id: 4, name: 'S4赛季 · 日不落计划' } },
+  { entity: { id: 5, name: 'S5赛季 · 双春鼠永续赛' } },
+];
+
+const QUALIFIER_BOTS = [
+  { nick: '彩虹桥守望者', icon: 'avatar_json.head_002', icon_rim: 'frame_002', animation: 'frame_002', skin: { id: 1502, name: '编程猫', res: 'bcm', sort: 2 }, baseAcc: 0.6 },
+  { nick: '算法小猫', icon: 'avatar_json.head_008', icon_rim: 'frame_001', animation: 'frame_001', skin: { id: 1501, name: '阿短', res: 'a_duan', sort: 1 }, baseAcc: 0.5 },
+  { nick: '日不落研究员', icon: 'avatar_json.head_012', icon_rim: 'frame_003', animation: 'frame_003', skin: { id: 1501, name: '阿短', res: 'a_duan', sort: 1 }, baseAcc: 0.7 },
+  { nick: '星海极客', icon: 'avatar_json.head_015', icon_rim: 'frame_002', animation: 'frame_002', skin: { id: 1502, name: '编程猫', res: 'bcm', sort: 2 }, baseAcc: 0.55 },
+];
+
+let qualifierMatchState = null;
 
 // ==================== 常量与默认路线/关卡数据 ====================
 
@@ -147,11 +233,19 @@ function buildDefaultUser() {
     animation: 'frame_001',
     gold: 2000,
     open_maptype_list: [1],
-    has_score_reward: false,
-    checkin_active: false,
-    can_checkin: false,
+    has_score_reward: true,
+    checkin_active: true,
+    can_checkin: true,
     ranking_race: { race_info: null, escape_info: null },
     ranking_award: { segment_award: null, rank_award: null },
+    qualifier: {
+      score: 1050,
+      win_times: 6,
+      total_times: 8,
+      doctor_egg_claimed: false,
+    },
+    checkin_day: 0,
+    score_reward_claimed: false,
     eggs_info: {
       not_gain_eggs: [],
       had_gain_eggs: [
@@ -371,7 +465,7 @@ function resetAnswerState() {
 resetAnswerState();
 
 function toPublicQuestion(q) {
-  const { correct_choice_submit_id, correct_choice_submit_ids, correct_yesno_submit_id, correct_blank_answer, _line_id, _level, ...publicFields } = q;
+  const { correct_choice_submit_id, correct_choice_submit_ids, correct_yesno_submit_id, correct_blank_answer, ai_solution_code, ai_solution_ac, ai_attempts, _line_id, _level, ...publicFields } = q;
   return publicFields;
 }
 
@@ -844,6 +938,7 @@ function handleApi(method, reqPath, body, query) {
         }
       }
       syncSessionAndSave();
+      if (pass) sharedWallet.grantReward({ dice: 1 });
     } else if (pass) {
       nextLevel = playedLevel + 1;
       firstChest = true;
@@ -877,6 +972,347 @@ function handleApi(method, reqPath, body, query) {
     };
     resetAnswerState();
     return [200, result];
+  }
+
+  // ==================== 通天塔排位赛与赛季（永续复活版） ====================
+
+  if (p === 'games/now' && m === 'GET') {
+    const now = Math.floor(Date.now() / 1000);
+    return [200, {
+      has_game: true,
+      game: {
+        id: 5,
+        name: 'S5赛季 · 双春鼠永续赛（CM-TTer 复活版）',
+        status: 'RUNNING',
+        start_time: now - 86400 * 7,
+        end_time: now + 86400 * 365,
+        official_website_image_url: 'https://static.codemao.cn/officialWeb/HJTYKMK5r',
+        post_url: '/__monopoly',
+      },
+    }];
+  }
+
+  if (p === 'game/my' && m === 'GET') {
+    const q = (user && user.qualifier) || { score: 1050, win_times: 6, total_times: 8 };
+    const seg = getSegmentByScore(q.score);
+    return [200, {
+      score: q.score,
+      rank: 3,
+      segment_name: seg.name,
+      win_times: q.win_times,
+      total_times: q.total_times,
+      team_info: null,
+    }];
+  }
+
+  if ((p === 'game/rank' || p === 'game/team/rank') && m === 'GET') {
+    const q = (user && user.qualifier) || { score: 1050, win_times: 6 };
+    return [200, {
+      items: [
+        { rank: 1, nick: '日不落研究员', score: 1680, succ_times: 24 },
+        { rank: 2, nick: '彩虹桥守望者', score: 1320, succ_times: 17 },
+        { rank: 3, nick: (user && user.nick) || '彪悍勇猛白日海', score: q.score, succ_times: q.win_times, self: true },
+      ],
+    }];
+  }
+
+  if (p === 'ranking_race/get_info' && m === 'GET') {
+    if (user && !user.qualifier) {
+      user.qualifier = { score: 1050, win_times: 6, total_times: 8, doctor_egg_claimed: false };
+    }
+    const q = (user && user.qualifier) || { score: 1050, win_times: 6, total_times: 8 };
+    const seg = getSegmentByScore(q.score);
+    return [200, {
+      score: q.score,
+      segment: seg.icon,
+      segment_name: seg.name,
+      upgrade_need: seg.upgrade_need,
+      levelup_points: seg.levelup_points,
+      win_times: q.win_times,
+      total_times: q.total_times,
+      seasons: QUALIFIER_SEASONS,
+    }];
+  }
+
+  if (p === 'ranking_race/match' && (m === 'POST' || m === 'GET')) {
+    if (user && !user.qualifier) {
+      user.qualifier = { score: 1050, win_times: 6, total_times: 8, doctor_egg_claimed: false };
+    }
+    const q = (user && user.qualifier) || { score: 1050, win_times: 6, total_times: 8 };
+    const mySeg = getSegmentByScore(q.score);
+    const bot = QUALIFIER_BOTS[Math.floor(Math.random() * QUALIFIER_BOTS.length)];
+    const picked = pickRandomQuestions(5, null);
+    const questions = picked.map((qItem, idx) => ({
+      question_info: qItem,
+      answer_time: qItem.type && qItem.type.id === 10 ? 90 : 30,
+      first_score: 200,
+      second_score: 120,
+      index: idx,
+    }));
+    const oppo_ret = questions.map((item) => ({
+      correct: Math.random() < bot.baseAcc,
+      cost_time: Math.max(4, Math.min(item.answer_time - 2, Math.floor(6 + Math.random() * 14))),
+    }));
+    const oppo_score = oppo_ret.reduce((acc, r, i) => acc + (r.correct ? questions[i].second_score : 0), 0);
+    qualifierMatchState = {
+      bot,
+      questions,
+      oppo_ret,
+      oppo_score,
+      my_ret: [],
+      my_score: 0,
+      currentIndex: 0,
+      questionStartTs: Date.now(),
+    };
+    return [200, {
+      score: q.score,
+      segment: mySeg.icon,
+      escape_dec_score: 30,
+      pass_seconds: 0,
+      question_index: 0,
+      ret: [],
+      oppo_nick: bot.nick,
+      oppo_icon: bot.icon,
+      oppo_icon_rim: bot.icon_rim,
+      oppo_animation: bot.animation,
+      oppo_skin: bot.skin,
+      oppo_segment: mySeg.icon,
+      oppo_score,
+      oppo_ret,
+      questions,
+    }];
+  }
+
+  if (p === 'ranking_race/prepare_answer' && (m === 'POST' || m === 'GET')) {
+    if (qualifierMatchState) qualifierMatchState.questionStartTs = Date.now();
+    return [200, { ok: true, server_time: Math.floor(Date.now() / 1000) }];
+  }
+
+  if (
+    m === 'POST' && (
+      p === 'ranking_race/answer_choice_question' ||
+      p === 'ranking_race/answer_blank_question' ||
+      p === 'ranking_race/answer_yesno_question' ||
+      p === 'ranking_race/answer_operation_question'
+    )
+  ) {
+    const { qid, answers } = extractAnswerPayload(body);
+    const question = findQuestion(qid);
+    const judgeResult = question
+      ? judgeAnswer(question, answers)
+      : { correct: true, correctIds: null, note: '' };
+    const costTime = qualifierMatchState
+      ? Math.max(1, Math.round((Date.now() - qualifierMatchState.questionStartTs) / 1000))
+      : 5;
+    if (qualifierMatchState) {
+      const idx = qualifierMatchState.my_ret.length;
+      const qCfg = qualifierMatchState.questions[idx] || { first_score: 200, second_score: 120 };
+      const oppoR = qualifierMatchState.oppo_ret[idx] || { correct: false, cost_time: 15 };
+      if (judgeResult.correct) {
+        qualifierMatchState.my_score += (costTime <= oppoR.cost_time || !oppoR.correct)
+          ? qCfg.first_score
+          : qCfg.second_score;
+      }
+      qualifierMatchState.my_ret.push({ correct: judgeResult.correct, cost_time: costTime });
+      qualifierMatchState.currentIndex++;
+    }
+    const resp = question
+      ? buildAnswerResponse(question, judgeResult)
+      : { correct: true, status: 'AC', analysis: '' };
+    return [200, Object.assign(resp, { cost_time: costTime })];
+  }
+
+  if (p === 'ranking_race/settle' && (m === 'POST' || m === 'GET')) {
+    if (user && !user.qualifier) {
+      user.qualifier = { score: 1050, win_times: 6, total_times: 8, doctor_egg_claimed: false };
+    }
+    const q = (user && user.qualifier) || { score: 1050, win_times: 6, total_times: 8, doctor_egg_claimed: false };
+    const beforeScore = q.score;
+    const beforeSeg = getSegmentByScore(beforeScore);
+    const myScore = qualifierMatchState ? qualifierMatchState.my_score : 600;
+    const oppoScore = qualifierMatchState ? qualifierMatchState.oppo_score : 360;
+    const oppoNick = (qualifierMatchState && qualifierMatchState.bot && qualifierMatchState.bot.nick) || '算法小猫';
+    const status = myScore > oppoScore ? 'WIN' : (myScore === oppoScore ? 'DRAW' : 'LOSE');
+    const delta = status === 'WIN' ? 160 : (status === 'DRAW' ? 30 : -20);
+    q.score = Math.max(0, beforeScore + delta);
+    q.total_times = (q.total_times || 0) + 1;
+    if (status === 'WIN') q.win_times = (q.win_times || 0) + 1;
+
+    const afterSeg = getSegmentByScore(q.score);
+    let doctorEggGranted = false;
+    if (user) {
+      if (status === 'WIN') {
+        user.gold = (user.gold || 0) + 300;
+        sharedWallet.grantReward({ dice: 2 });
+      }
+      // 官方原版限定联动：通天塔排位赛达到博士 1 段（>=1200 分）自动赠送 219 卓越派派龟专属蛋！
+      if (afterSeg.isDoctor && !q.doctor_egg_claimed) {
+        q.doctor_egg_claimed = true;
+        doctorEggGranted = true;
+        sharedWallet.grantReward({ eggs: [{ egg_id: 219, count: 1 }] });
+        sharedWallet.pullIntoUser(user, 'tob');
+      }
+      syncSessionAndSave();
+    }
+    qualifierMatchState = null;
+
+    return [200, {
+      status,
+      score: myScore,
+      oppo_score: oppoScore,
+      oppo_nick: oppoNick,
+      score_before: beforeScore,
+      segment_score: q.score,
+      segment_before: beforeSeg.icon,
+      segment: afterSeg.icon,
+      segment_name: afterSeg.name,
+      levelup_points: afterSeg.levelup_points,
+      upgrade_need: afterSeg.upgrade_need,
+      doctor_egg_granted: doctorEggGranted,
+      trigger_share: status === 'WIN'
+        ? { display: true, name: afterSeg.name, title: doctorEggGranted ? '晋级博士1段并解锁【卓越派派龟】专属蛋！' : `通天塔排位胜利 · ${afterSeg.name}` }
+        : null,
+    }];
+  }
+
+  if (p === 'ranking_race/escape' && (m === 'POST' || m === 'GET')) {
+    if (user && user.qualifier) {
+      user.qualifier.score = Math.max(0, (user.qualifier.score || 0) - 30);
+      syncSessionAndSave();
+    }
+    qualifierMatchState = null;
+    return [200, { ok: true, dec_score: 30 }];
+  }
+
+  if ((p === 'ranking_race/list_ranking' || p === 'ranking_race/list_history_ranking') && m === 'GET') {
+    const q = (user && user.qualifier) || { score: 1050, win_times: 6 };
+    const mySeg = getSegmentByScore(q.score);
+    const list = [
+      { rank: 1, nick: '日不落研究员', icon: 'avatar_json.head_012', icon_rim: 'frame_003', animation: 'frame_003', segment: getSegmentByScore(1680).icon, succ_times: 24, score: 1680 },
+      { rank: 2, nick: '彩虹桥守望者', icon: 'avatar_json.head_002', icon_rim: 'frame_002', animation: 'frame_002', segment: getSegmentByScore(1320).icon, succ_times: 17, score: 1320 },
+      { rank: 3, nick: (user && user.nick) || '彪悍勇猛白日海', icon: (user && user.icon) || 'avatar_json.head_005', icon_rim: (user && user.icon_rim) || 'frame_001', animation: (user && user.animation) || 'frame_001', segment: mySeg.icon, succ_times: q.win_times, score: q.score },
+      { rank: 4, nick: '星海极客', icon: 'avatar_json.head_015', icon_rim: 'frame_002', animation: 'frame_002', segment: getSegmentByScore(860).icon, succ_times: 9, score: 860 },
+      { rank: 5, nick: '算法小猫', icon: 'avatar_json.head_008', icon_rim: 'frame_001', animation: 'frame_001', segment: getSegmentByScore(540).icon, succ_times: 5, score: 540 },
+    ].sort((a, b) => b.score - a.score).map((row, idx) => Object.assign({}, row, { rank: idx + 1 }));
+    const myRow = list.find(r => r.nick === ((user && user.nick) || '彪悍勇猛白日海')) || list[2];
+    return [200, {
+      rank: myRow.rank,
+      score: q.score,
+      succ_times: q.win_times,
+      segment: mySeg.icon,
+      ranking: list,
+    }];
+  }
+
+  // ==================== 通天塔签到 & 积分奖励 ====================
+
+  if (p === 'checkin/get_info' && m === 'GET') {
+    const day = (user && user.checkin_day) || 0;
+    const days = Array.from({ length: 7 }, (_, i) => ({
+      day: i + 1,
+      status: i < day ? 2 : (i === day ? 1 : 0),
+      reward_name: i === 6 ? '故宫盲盒蛋 ×1' : `源码晶石 ×${(i + 1) * 200}`,
+    }));
+    return [200, {
+      display_title: '通天塔每日补给签到',
+      display: '每日签到领源码晶石与源码大富翁骰子，第 7 天赠故宫盲盒蛋！',
+      can_checkin: day < 7,
+      checkin_days: days,
+    }];
+  }
+
+  if (p === 'checkin/recv_reward' && m === 'POST') {
+    if (user) {
+      user.checkin_day = Math.min(7, (user.checkin_day || 0) + 1);
+      user.gold = (user.gold || 0) + user.checkin_day * 200;
+      user.can_checkin = false;
+      const rewardEggs = user.checkin_day === 7 ? [{ egg_id: 210, count: 1 }] : [];
+      sharedWallet.grantReward({ dice: 1, eggs: rewardEggs });
+      syncSessionAndSave();
+    }
+    return [200, { ok: true, gold: ((user && user.checkin_day) || 1) * 200, dice: 1 }];
+  }
+
+  if (p === 'scorereward/get_reward_info' && m === 'GET') {
+    return [200, {
+      has_reward: !(user && user.score_reward_claimed),
+      score: (user && user.qualifier && user.qualifier.score) || 1050,
+      rewards: [{ type: 5, id: 800, num: 500, name: '源码晶石' }],
+    }];
+  }
+
+  if (p === 'scorereward/recv_reward' && m === 'POST') {
+    if (user && !user.score_reward_claimed) {
+      user.score_reward_claimed = true;
+      user.has_score_reward = false;
+      user.gold = (user.gold || 0) + 500;
+      syncSessionAndSave();
+    }
+    return [200, { ok: true, awards: [{ type: 5, id: 800, num: 500, name: '源码晶石' }] }];
+  }
+
+  if (p === 'notice/config_url' || p === 'notice/post_url' || p === 'notice/user') {
+    return [200, { exist: false, url: '' }];
+  }
+
+  // ==================== 通天塔官网 (/tower/#/home & /winners) 复活接口 ====================
+
+  if (p === 'config' && m === 'GET') {
+    return [200, {
+      api: { host: 'https://api.codemao.cn', tob: 'https://tob-api.codemao.cn' },
+      env: 'production',
+    }];
+  }
+
+  if (p === 'tiger/tob/rank' && m === 'GET') {
+    const q = (user && user.qualifier) || { score: 1050, win_times: 6 };
+    const topTen = [
+      { sort: 1, highest_rank: 1, nickname: '日不落研究员', avatar_url: '', level: 35, score: 1680, self: false },
+      { sort: 2, highest_rank: 2, nickname: '彩虹桥守望者', avatar_url: '', level: 31, score: 1320, self: false },
+      { sort: 3, highest_rank: 3, nickname: (user && user.nick) || '彪悍勇猛白日海', avatar_url: '', level: 24, score: q.score, self: true },
+      { sort: 4, highest_rank: 4, nickname: '星海极客', avatar_url: '', level: 18, score: 860, self: false },
+      { sort: 5, highest_rank: 5, nickname: '算法小猫', avatar_url: '', level: 12, score: 540, self: false },
+    ];
+    return [200, {
+      top_ten: topTen,
+      user_rank: topTen[2],
+      nearby_rank: {
+        ranked_above: [topTen[1]],
+        ranked_below: [topTen[3]],
+      },
+    }];
+  }
+
+  if (p === 'tiger/tob/user' && m === 'GET') {
+    const q = (user && user.qualifier) || { score: 1050, win_times: 6 };
+    const seg = getSegmentByScore(q.score);
+    return [200, {
+      user_id: (user && user.user_id) || 1000001,
+      nickname: (user && user.nick) || '彪悍勇猛白日海',
+      avatar_url: '',
+      score: q.score,
+      segment_name: seg.name,
+      badges: ['通天塔探索者', seg.name],
+    }];
+  }
+
+  if (p === 'tob/website/configs' && m === 'GET') {
+    const sys = (query && query.system) || 'activity';
+    return [200, (towerArchive.configs && towerArchive.configs[sys]) || []];
+  }
+
+  if (p === 'tob/website/resource_tags' && m === 'GET') {
+    const t = (query && query.type) || 'notice';
+    return [200, (towerArchive.tags && towerArchive.tags[t]) || []];
+  }
+
+  if (p === 'tob/website/resources' && m === 'GET') {
+    const t = (query && query.type) || 'notice';
+    const tagId = query && query.tag_id ? Number(query.tag_id) : null;
+    const limit = query && query.limit ? Number(query.limit) : 100;
+    let rows = (towerArchive.resources && towerArchive.resources[t]) || [];
+    if (tagId) rows = rows.filter(r => Number(r.tag_id) === tagId);
+    return [200, rows.slice(0, limit)];
   }
 
   return null;

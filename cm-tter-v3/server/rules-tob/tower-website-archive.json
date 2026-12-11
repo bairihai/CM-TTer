@@ -1,0 +1,525 @@
+{
+  "_comment": "通天塔官网 arena-admin.codemao.cn 2026-12-12 离线抢救快照（仅公开静态运营数据，无隐私）",
+  "archivedAt": "2026-12-12",
+  "configs": {
+    "activity": [
+      {
+        "id": 19,
+        "title": "官网活动",
+        "system": "activity",
+        "key": "像素进化",
+        "value": "https://shequ.codemao.cn/community/175265"
+      },
+      {
+        "id": 28,
+        "title": "官网活动",
+        "system": "activity",
+        "key": "S3赛季-彩虹桥计划",
+        "value": "https://shequ.codemao.cn/tower_game?vs=3"
+      },
+      {
+        "id": 29,
+        "title": "官网活动",
+        "system": "activity",
+        "key": "S4赛季-日不落计划",
+        "value": "https://shequ.codemao.cn/tower_game?vs=4"
+      },
+      {
+        "id": 51,
+        "title": "官网活动",
+        "system": "activity",
+        "key": "S5赛季-双春鼠计划",
+        "value": "https://shequ.codemao.cn/tower_game?vs=5"
+      }
+    ],
+    "official_website": [
+      {
+        "id": 2,
+        "title": "官网背景图",
+        "system": "official_website",
+        "key": "background_image",
+        "value": "https://static.codemao.cn/officialWeb/SyTNJQVlL"
+      },
+      {
+        "id": 3,
+        "title": "官网背景图的视频",
+        "system": "official_website",
+        "key": "background_video",
+        "value": "https://static.codemao.cn/officialWeb/ryT4yXEl8"
+      }
+    ]
+  },
+  "tags": {
+    "notice": [
+      {
+        "id": 2,
+        "title": "公告",
+        "type": "notice",
+        "position": 1
+      },
+      {
+        "id": 3,
+        "title": "活动",
+        "type": "notice",
+        "position": 1
+      },
+      {
+        "id": 4,
+        "title": "讨论",
+        "type": "notice",
+        "position": 1
+      }
+    ],
+    "video": [
+      {
+        "id": 5,
+        "title": "游戏资料",
+        "type": "video",
+        "position": 1
+      },
+      {
+        "id": 6,
+        "title": "公开课",
+        "type": "video",
+        "position": 1
+      }
+    ]
+  },
+  "resources": {
+    "banner": [
+      {
+        "id": 66,
+        "title": "【公告】通天塔小画家招募活动-获奖名单",
+        "type": "banner",
+        "position": 0,
+        "published_time": 0,
+        "image_url": "https://static.codemao.cn/officialWeb/rJdf738MS",
+        "target_url": "https://shequ.codemao.cn/community/177994",
+        "tag_id": 1,
+        "tag_title": "官网顶部banner",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 68,
+        "title": "【公告】通天塔S4赛季<日不落计划>正式启动！",
+        "type": "banner",
+        "position": 0,
+        "published_time": 0,
+        "image_url": "https://static.codemao.cn/officialWeb/HJTYKMK5r",
+        "target_url": "https://shequ.codemao.cn/tower_game?vs=4",
+        "tag_id": 1,
+        "tag_title": "官网顶部banner",
+        "status": true,
+        "is_hot": 0
+      }
+    ],
+    "notice": [
+      {
+        "id": 67,
+        "title": "【公告】通天塔S4赛季<日不落计划>正式启动！",
+        "type": "notice",
+        "position": 0,
+        "published_time": 1572575498,
+        "image_url": "",
+        "target_url": "https://shequ.codemao.cn/tower_game?vs=4",
+        "tag_id": 2,
+        "tag_title": "公告",
+        "status": true,
+        "is_hot": 1
+      },
+      {
+        "id": 63,
+        "title": "【公告】通天塔S3赛季<彩虹桥计划>正式启动！",
+        "type": "notice",
+        "position": 0,
+        "published_time": 1564029595,
+        "image_url": "",
+        "target_url": "https://shequ.codemao.cn/tower_game",
+        "tag_id": 2,
+        "tag_title": "公告",
+        "status": true,
+        "is_hot": 1
+      },
+      {
+        "id": 53,
+        "title": "【公告】通天塔小画家招募活动-获奖名单",
+        "type": "notice",
+        "position": 0,
+        "published_time": 1561950485,
+        "image_url": "",
+        "target_url": "https://shequ.codemao.cn/community/177994",
+        "tag_id": 2,
+        "tag_title": "公告",
+        "status": true,
+        "is_hot": 1
+      },
+      {
+        "id": 52,
+        "title": "【公告】I Wanna-社区主题月签到活动 ",
+        "type": "notice",
+        "position": 0,
+        "published_time": 1561950448,
+        "image_url": "",
+        "target_url": "https://shequ.codemao.cn/community/177879",
+        "tag_id": 2,
+        "tag_title": "公告",
+        "status": true,
+        "is_hot": 1
+      },
+      {
+        "id": 46,
+        "title": "【公告】通天塔问卷调查<参与有奖>",
+        "type": "notice",
+        "position": 0,
+        "published_time": 1560840581,
+        "image_url": "",
+        "target_url": "https://wj.qq.com/s2/3877535/15b6/",
+        "tag_id": 2,
+        "tag_title": "公告",
+        "status": true,
+        "is_hot": 1
+      },
+      {
+        "id": 44,
+        "title": "【公告】欢度童年-儿童节节日签到活动",
+        "type": "notice",
+        "position": 0,
+        "published_time": 1558609445,
+        "image_url": "",
+        "target_url": "https://shequ.codemao.cn/community/176614",
+        "tag_id": 2,
+        "tag_title": "公告",
+        "status": true,
+        "is_hot": 1
+      },
+      {
+        "id": 43,
+        "title": "【公告】第一届通天塔小画家招募",
+        "type": "notice",
+        "position": 0,
+        "published_time": 1556435930,
+        "image_url": "",
+        "target_url": "https://shequ.codemao.cn/community/175781",
+        "tag_id": 3,
+        "tag_title": "活动",
+        "status": true,
+        "is_hot": 1
+      },
+      {
+        "id": 37,
+        "title": "【公告】通天塔<像素进化>计划！",
+        "type": "notice",
+        "position": 1,
+        "published_time": 1555403135,
+        "image_url": "",
+        "target_url": "https://www.codemao.cn/community/175265",
+        "tag_id": 2,
+        "tag_title": "公告",
+        "status": true,
+        "is_hot": 1
+      },
+      {
+        "id": 11,
+        "title": "【通天塔】官方讨论帖",
+        "type": "notice",
+        "position": 1,
+        "published_time": 1515924778,
+        "image_url": "",
+        "target_url": "https://www.codemao.cn/community/8503",
+        "tag_id": 4,
+        "tag_title": "讨论",
+        "status": true,
+        "is_hot": 1
+      },
+      {
+        "id": 33,
+        "title": "【领奖公告】通天塔之王者争夺赛-S2赛季",
+        "type": "notice",
+        "position": 1,
+        "published_time": 1544582240,
+        "image_url": "",
+        "target_url": "https://www.codemao.cn/community/168623",
+        "tag_id": 2,
+        "tag_title": "公告",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 32,
+        "title": "通天塔之王者争夺赛-S2赛季重燃战火！",
+        "type": "notice",
+        "position": 1,
+        "published_time": 1542104861,
+        "image_url": "",
+        "target_url": "https://www.codemao.cn/community/167175/?utm_source=tower&utm_medium=web&utm_campaign=S2",
+        "tag_id": 3,
+        "tag_title": "活动",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 31,
+        "title": "【领奖公告】通天塔之王者争夺赛-S1赛季",
+        "type": "notice",
+        "position": 1,
+        "published_time": 1539333347,
+        "image_url": "",
+        "target_url": "https://www.codemao.cn/community/166336",
+        "tag_id": 2,
+        "tag_title": "公告",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 29,
+        "title": "通天塔之王者争夺赛-S1赛季正式启动！",
+        "type": "notice",
+        "position": 1,
+        "published_time": 1538060575,
+        "image_url": "",
+        "target_url": "https://www.codemao.cn/community/166017",
+        "tag_id": 3,
+        "tag_title": "活动",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 27,
+        "title": "【通天塔】服务器升级公告",
+        "type": "notice",
+        "position": 1,
+        "published_time": 1536735946,
+        "image_url": "",
+        "target_url": "https://www.codemao.cn/community/165635",
+        "tag_id": 2,
+        "tag_title": "公告",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 2,
+        "title": "【通天塔】儿童节，通天塔有你想要的快乐！",
+        "type": "notice",
+        "position": 1,
+        "published_time": 1527674840,
+        "image_url": "",
+        "target_url": "https://www.codemao.cn/community/161766",
+        "tag_id": 2,
+        "tag_title": "公告",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 3,
+        "title": "【通天塔】V2.1版本停服更新公告",
+        "type": "notice",
+        "position": 1,
+        "published_time": 1524564467,
+        "image_url": "",
+        "target_url": "https://www.codemao.cn/community/160658",
+        "tag_id": 2,
+        "tag_title": "公告",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 6,
+        "title": "【通天塔】'愚'王丫丫对话（愚人节快乐！）",
+        "type": "notice",
+        "position": 1,
+        "published_time": 1523354987,
+        "image_url": "",
+        "target_url": "https://www.codemao.cn/community/10050",
+        "tag_id": 3,
+        "tag_title": "活动",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 4,
+        "title": "【通天塔】通天塔V2.0 新的旅程",
+        "type": "notice",
+        "position": 1,
+        "published_time": 1517566091,
+        "image_url": "",
+        "target_url": "https://www.codemao.cn/community/9097",
+        "tag_id": 2,
+        "tag_title": "公告",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 8,
+        "title": "【通天塔】分享最佳回忆，赢取神秘邀请函",
+        "type": "notice",
+        "position": 1,
+        "published_time": 1517047848,
+        "image_url": "",
+        "target_url": "https://www.codemao.cn/community/8947",
+        "tag_id": 3,
+        "tag_title": "活动",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 9,
+        "title": "【通天塔】排查隐患—招募计划",
+        "type": "notice",
+        "position": 1,
+        "published_time": 1516270284,
+        "image_url": "",
+        "target_url": "https://www.codemao.cn/community/8727",
+        "tag_id": 3,
+        "tag_title": "活动",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 5,
+        "title": "【通天塔】首页更新公告",
+        "type": "notice",
+        "position": 1,
+        "published_time": 1516097353,
+        "image_url": "",
+        "target_url": "https://www.codemao.cn/community/8697",
+        "tag_id": 2,
+        "tag_title": "公告",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 10,
+        "title": "【通天塔】要来接受元旦挑战吗？",
+        "type": "notice",
+        "position": 1,
+        "published_time": 1514455916,
+        "image_url": "",
+        "target_url": "https://www.codemao.cn/community/8364",
+        "tag_id": 3,
+        "tag_title": "活动",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 12,
+        "title": "【通天塔】通天塔建议-训练师 欠王迷",
+        "type": "notice",
+        "position": 1,
+        "published_time": 1513937609,
+        "image_url": "",
+        "target_url": "https://www.codemao.cn/community/8248",
+        "tag_id": 4,
+        "tag_title": "讨论",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 13,
+        "title": "【通天塔】哇我把通天塔BUG扣出来了-训练师 假猫老祖",
+        "type": "notice",
+        "position": 1,
+        "published_time": 1508148835,
+        "image_url": "",
+        "target_url": "https://www.codemao.cn/community/7038",
+        "tag_id": 4,
+        "tag_title": "讨论",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 14,
+        "title": "【讨论】如何在通天塔切换皮肤？-训练师 金克拉",
+        "type": "notice",
+        "position": 1,
+        "published_time": 1503915287,
+        "image_url": "",
+        "target_url": "https://www.codemao.cn/community/5980",
+        "tag_id": 4,
+        "tag_title": "讨论",
+        "status": true,
+        "is_hot": 0
+      }
+    ],
+    "video": [
+      {
+        "id": 16,
+        "title": "公开课1",
+        "type": "video",
+        "position": 1,
+        "published_time": 0,
+        "image_url": "https://static.codemao.cn/FhOuKCL2YgZpgSwDwDuKfPoDn3X5",
+        "target_url": "https://static.codemao.cn/lgg187XneFg5NEojrpZEKCGRuASV",
+        "tag_id": 6,
+        "tag_title": "公开课",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 17,
+        "title": "公开课2",
+        "type": "video",
+        "position": 1,
+        "published_time": 0,
+        "image_url": "https://static.codemao.cn/FhqCDKD-h1BAecnEpGGZR1ThNy9D",
+        "target_url": "https://static.codemao.cn/lpjuNKu75E-AGJnoPzIl9U-i1DP-",
+        "tag_id": 6,
+        "tag_title": "公开课",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 18,
+        "title": "公开课4",
+        "type": "video",
+        "position": 1,
+        "published_time": 0,
+        "image_url": "https://static.codemao.cn/FnvuMbFKDl7xjGD7bLIswMO5dhWm",
+        "target_url": "https://static.codemao.cn/llqq6Y3pQuANsf2L_2-WfbNh8LUm",
+        "tag_id": 6,
+        "tag_title": "公开课",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 19,
+        "title": "公开课3",
+        "type": "video",
+        "position": 1,
+        "published_time": 0,
+        "image_url": "https://static.codemao.cn/FgSY-Fu6mf6ydNuC965oI9mVcAT_",
+        "target_url": "https://static.codemao.cn/lgndteVkNnhr-ypiamM2DPKhLtuA",
+        "tag_id": 6,
+        "tag_title": "公开课",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 59,
+        "title": "【预告】通天塔 S3赛季-彩虹桥计划",
+        "type": "video",
+        "position": 0,
+        "published_time": 0,
+        "image_url": "https://static.codemao.cn/officialWeb/BkcjQ2AWB",
+        "target_url": "https://static.codemao.cn/officialWeb/rJcom30WH",
+        "tag_id": 5,
+        "tag_title": "游戏资料",
+        "status": true,
+        "is_hot": 0
+      },
+      {
+        "id": 60,
+        "title": "【宣传】通天塔官方宣传片",
+        "type": "video",
+        "position": 0,
+        "published_time": 0,
+        "image_url": "https://static.codemao.cn/officialWeb/BylkE2CWr",
+        "target_url": "https://static.codemao.cn/officialWeb/Syek43AZB",
+        "tag_id": 5,
+        "tag_title": "游戏资料",
+        "status": true,
+        "is_hot": 0
+      }
+    ]
+  }
+}

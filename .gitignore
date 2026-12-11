@@ -16,6 +16,7 @@ cm-tter-v3/server/cache-tob/
 cm-tter-v3/.electron-data/
 cm-tter-v3/server/save.json
 cm-tter-v3/server/save-tob.json
+cm-tter-v3/server/save-monopoly.json
 cm-tter-v3/server/shared-wallet.json
 *.bak
 
