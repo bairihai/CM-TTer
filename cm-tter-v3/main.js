@@ -192,8 +192,37 @@ function openGameWindow(mode) {
   // 两种模式都加载 preload.js（虚拟时间防沉迷保留）
   const proxyBase = `http://${LOCAL_HOST}:${LOCAL_PORT}`;
   const prefix = isDirect ? '/d/' : '/p/';
-  let entryOrigin = null;
-  try { entryOrigin = new URL(currentBrand.entryUrl).origin; } catch (e) {}
+  let activeEntryOrigin = null;
+  try { activeEntryOrigin = new URL(currentBrand.entryUrl).origin; } catch (e) {}
+
+  // 游戏内跨端跳转（源码精灵 ↔ 通天塔）时同步更新相对路径基准与窗口标题
+  function syncActiveBrandByUrl(rawUrl) {
+    if (isDirect) return;
+    try {
+      const u = new URL(rawUrl);
+      const host = (u.hostname || '').toLowerCase();
+      const pn = (u.pathname || '/').toLowerCase();
+      if (pn !== '/' && pn !== '' && pn !== '/index.html') return;
+      let targetId = null;
+      if (host === 'tob.codemao.cn') targetId = 'tob';
+      else if (host === 'trainer-pc.codemao.cn') targetId = 'trainer';
+      if (!targetId) return;
+      const targetBrand = brandConfig.getBrandById(targetId);
+      if (targetBrand) {
+        activeEntryOrigin = new URL(targetBrand.entryUrl).origin;
+        if (currentBrand.id !== targetId) {
+          currentBrand = targetBrand;
+          if (gameWindow && !gameWindow.isDestroyed()) {
+            gameWindow.setTitle(targetBrand.windowTitle.offline);
+          }
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.setTitle('CM-TTer · ' + targetBrand.name + (targetBrand.version ? ' ' + targetBrand.version : ''));
+          }
+          console.log(`[main] 游戏内跨端跳转：已同步切换主进程品牌 → ${targetBrand.name} (${targetId})`);
+        }
+      }
+    } catch (e) {}
+  }
 
   // 把原始 URL 编码为代理通道 URL，但保留 hash（#/xxx）原样拼在末尾。
   // 关键：hash 不能 encode 进路径——tower 等页面是 hash 路由的 SPA，
@@ -223,7 +252,7 @@ function openGameWindow(mode) {
       { urls: ['*://*/*'] },
       (details, cb) => cb({ cancel: false })
     );
-    console.log(`[main] 直连模式（无代理）：浏览器直接访问 ${entryOrigin}`);
+    console.log(`[main] 直连模式（无代理）：浏览器直接访问 ${activeEntryOrigin}`);
   } else {
     gameWindow.webContents.session.webRequest.onBeforeRequest(
       { urls: ['*://*/*'] },
@@ -238,12 +267,14 @@ function openGameWindow(mode) {
         // 相对路径请求：host 是本地 server 但不是 /p/ /d/ /__ /api 前缀
         if (details.url.startsWith(proxyBase)) {
           const relPath = details.url.substring(proxyBase.length);
-          const targetUrl = entryOrigin + relPath;
+          const targetUrl = activeEntryOrigin + relPath;
           return cb({ redirectURL: toProxyUrl(targetUrl) });
         }
         if (!details.url.startsWith('http')) {
           return cb({ cancel: false });
         }
+        // 感知游戏内跨端跳转（源码精灵 ↔ 通天塔），同步更新相对路径基准与窗口标题
+        syncActiveBrandByUrl(details.url);
         // 直连模式：非 codemao.cn 域放行（避免 beacon.tingyun.com 等第三方域代理失败）
         if (isDirect) {
           try {
@@ -260,7 +291,7 @@ function openGameWindow(mode) {
         cb({ redirectURL: encoded });
       }
     );
-    console.log(`[main] ${isDirect ? '直连' : '私服'}模式：请求重写到 ${prefix} 通道${isDirect ? '（仅同源 ' + entryOrigin + '）' : ''}`);
+    console.log(`[main] ${isDirect ? '直连' : '私服'}模式：请求重写到 ${prefix} 通道${isDirect ? '（仅同源 ' + activeEntryOrigin + '）' : ''}`);
   }
 
   // 把控制台输出打到主进程，便于调试

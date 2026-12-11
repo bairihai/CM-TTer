@@ -20,6 +20,7 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const sharedWallet = require('./shared-wallet');
 
 // ==================== 加载静态游戏数据 ====================
 
@@ -429,12 +430,14 @@ function persistSave() {
   try {
     const user = gameState.user || DEFAULT_USER;
     fs.writeFileSync(SAVE_PATH, JSON.stringify({ user, savedAt: new Date().toISOString() }, null, 2));
+    sharedWallet.pushFromUser(user, 'trainer');
   } catch (e) {
     console.log('[game-server] 存档写盘失败:', e.message);
   }
 }
 
 loadSave();
+sharedWallet.pullIntoUser(DEFAULT_USER, 'trainer');
 
 const DEFAULT_STATE = {
   online: false,
@@ -448,6 +451,7 @@ let currentSessionId = null;
 function freshUser() {
   const u = JSON.parse(JSON.stringify(DEFAULT_USER));
   ensureUserIntegrity(u);
+  sharedWallet.pullIntoUser(u, 'trainer');
   return u;
 }
 
@@ -766,10 +770,11 @@ function handleApi(method, reqPath, body, query) {
     return [200, { gameState, sessions: Object.keys(sessions).length, currentSessionId }];
   }
   if (p === 'gm/reset' && m === 'POST') {
-    // 彻底重置回全新默认档案并覆盖 save.json
+    // 彻底重置回全新默认档案并覆盖 save.json 与共享钱包
     const fresh = buildDefaultUser();
     Object.keys(DEFAULT_USER).forEach(k => delete DEFAULT_USER[k]);
     Object.assign(DEFAULT_USER, fresh);
+    sharedWallet.resetWallet(DEFAULT_USER, 'trainer');
     gameState = JSON.parse(JSON.stringify(DEFAULT_STATE));
     Object.keys(sessions).forEach(k => delete sessions[k]);
     currentSessionId = null;

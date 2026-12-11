@@ -11,10 +11,11 @@ const path = require('path');
 const SERVER_DIR = path.join(__dirname, '..', 'server');
 const SAVE_TRAINER = path.join(SERVER_DIR, 'save.json');
 const SAVE_TOB = path.join(SERVER_DIR, 'save-tob.json');
+const SHARED_WALLET = path.join(SERVER_DIR, 'shared-wallet.json');
 const BRANDS_PATH = path.join(SERVER_DIR, 'brands.json');
 
 // 备份本地已有存档与品牌设置，测试结束后还原
-const backupFiles = [SAVE_TRAINER, SAVE_TOB, BRANDS_PATH].map(p => ({
+const backupFiles = [SAVE_TRAINER, SAVE_TOB, SHARED_WALLET, BRANDS_PATH].map(p => ({
   path: p,
   existed: fs.existsSync(p),
   content: fs.existsSync(p) ? fs.readFileSync(p) : null,
@@ -30,6 +31,7 @@ function restoreBackups() {
 // 启动前确保从干净默认状态测试
 if (fs.existsSync(SAVE_TRAINER)) fs.unlinkSync(SAVE_TRAINER);
 if (fs.existsSync(SAVE_TOB)) fs.unlinkSync(SAVE_TOB);
+if (fs.existsSync(SHARED_WALLET)) fs.unlinkSync(SHARED_WALLET);
 
 const { createServer } = require('../server');
 
@@ -334,6 +336,50 @@ async function run() {
       const line1 = (await req('GET', pUrl('https://tob-api.codemao.cn/explore/getlineinfo?map_id=58'))).json;
       assert.strictEqual(line1.open_level, 2);
       assert.strictEqual(line1.level_list[0].chest_info.gain_flag, true);
+    });
+
+    console.log('\n[3/3] 源码精灵 ↔ 通天塔无缝跨端跳转与共享钱包联动测试');
+
+    await test('源码精灵点通天塔自动切品牌 + 刷关领晶石与源码蛋 → 穿回源码精灵实时到账', async () => {
+      // 重置到干净的 trainer 初始状态（gold=99999, egg 201=3）
+      await req('POST', '/__set_brand', { brand: 'trainer' });
+      await req('POST', '/api/gm/reset', {});
+      const t0 = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/get_info'))).json;
+      const inc0 = (await req('GET', pUrl('https://api.codemao.cn/trainer/incubated/info'))).json;
+      const goldBefore = t0.gold;
+      const egg201Before = inc0.egg_list.find(e => e.egg_id === 201).count;
+
+      // 1) 模拟源码精灵点击左下角「通天塔」触发 https://tob.codemao.cn/
+      await req('GET', pUrl('https://tob.codemao.cn/'));
+      const stTob = (await req('GET', '/__status')).json;
+      assert.strictEqual(stTob.brand.id, 'tob');
+
+      // 验证通天塔自动继承了源码精灵的晶石与源码蛋数量
+      const uTob = (await req('GET', pUrl('https://tob-api.codemao.cn/user/getuserinfo'))).json;
+      assert.strictEqual(uTob.gold, goldBefore);
+      assert.strictEqual(uTob.eggs_info.had_gain_eggs.find(e => e.egg_id === 201).count, egg201Before);
+
+      // 2) 在通天塔改名 + 打通第 1 关拿首通宝箱（+100 晶石 & +1 颗 201 源码蛋）
+      await req('POST', pUrl('https://tob-api.codemao.cn/user/updatenick'), { nick: '双端旅者' });
+      await req('GET', pUrl('https://tob-api.codemao.cn/explore/getlevelinfo?map_id=55&level=1'));
+      await req('POST', pUrl('https://tob-api.codemao.cn/explore/answer_choice_question'), { answer_choice: { question_id: 2093, answer: ['2'] } });
+      await req('POST', pUrl('https://tob-api.codemao.cn/explore/answer_yesno_question'), { answer_yesno: { question_id: 2201, answer: '2' } });
+      await req('POST', pUrl('https://tob-api.codemao.cn/explore/answer_blank_question'), { answer_blank: { question_id: 2301, answer: '3' } });
+      const settle = (await req('POST', pUrl('https://tob-api.codemao.cn/explore/request_settle'), { map_id: 55, level: 1 })).json;
+      assert.strictEqual(settle.pass, true);
+      assert.ok(settle.chest_info.awards.some(a => a.id === 201 && a.num === 1));
+
+      // 3) 模拟通天塔点击回源码精灵触发 https://trainer-pc.codemao.cn/?source=babel
+      await req('GET', pUrl('https://trainer-pc.codemao.cn/?source=babel'));
+      const stTrainer = (await req('GET', '/__status')).json;
+      assert.strictEqual(stTrainer.brand.id, 'trainer');
+
+      // 验证源码精灵实时到账 +100 晶石、+1 颗 201 蛋、且昵称同步
+      const t1 = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/get_info'))).json;
+      const inc1 = (await req('GET', pUrl('https://api.codemao.cn/trainer/incubated/info'))).json;
+      assert.strictEqual(t1.gold, goldBefore + 100);
+      assert.strictEqual(t1.nick, '双端旅者');
+      assert.strictEqual(inc1.egg_list.find(e => e.egg_id === 201).count, egg201Before + 1);
     });
 
     console.log(`\n✅ 全部 ${passed} 组端到端测试通过！`);

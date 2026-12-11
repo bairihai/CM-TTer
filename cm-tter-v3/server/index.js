@@ -78,6 +78,27 @@ function switchBrand(id) {
   return { ok: true, brand: currentBrand };
 }
 
+// 游戏内无缝跨端跳转感知：
+//   - 在源码精灵内点「通天塔」会 window.location.replace('https://tob.codemao.cn/')
+//   - 在通天塔内点「源码精灵」会 window.location.replace('https://trainer-pc.codemao.cn/?source=babel')
+// 仅在命中另一品牌主入口文档时自动无缝切换后端（含缓存目录/规则/私服与共享钱包），无需手动切面板
+function maybeAutoSwitchBrand(origUrl) {
+  try {
+    const u = url.parse(origUrl);
+    const host = (u.hostname || '').toLowerCase();
+    const pn = (u.pathname || '/').toLowerCase();
+    const isEntryDoc = (pn === '/' || pn === '' || pn === '/index.html');
+    if (!isEntryDoc) return;
+    let targetBrand = null;
+    if (host === 'tob.codemao.cn') targetBrand = 'tob';
+    else if (host === 'trainer-pc.codemao.cn') targetBrand = 'trainer';
+    if (targetBrand && currentBrand.id !== targetBrand) {
+      console.log(`[server] 检测到游戏内跨端跳转 (${origUrl})，自动切换品牌: ${currentBrand.id} → ${targetBrand}`);
+      switchBrand(targetBrand);
+    }
+  } catch (e) {}
+}
+
 // 启动时把品牌配置传给 static-router（用于域名重写规则参数化）
 if (typeof staticRouter.setBrandConfig === 'function') {
   staticRouter.setBrandConfig(currentBrand);
@@ -832,6 +853,9 @@ function createServer() {
       res.writeHead(400, applyCors(req, { 'Content-Type': 'text/plain; charset=utf-8' }));
       return res.end('Bad request: expected /p/ or /d/ prefix but got ' + req.url);
     }
+
+    // 游戏内点击「通天塔 / 源码精灵」跨端跳转时自动无缝切换品牌
+    maybeAutoSwitchBrand(origUrl);
 
     // 读取 body（可能为空，GET 一般没有 body）
     readBody(req, (err, body) => {

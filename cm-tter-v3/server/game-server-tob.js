@@ -19,6 +19,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const sharedWallet = require('./shared-wallet');
 
 // ==================== tob 已知 API 路径 ====================
 
@@ -195,18 +196,22 @@ function persistSave() {
   try {
     const user = gameState.user || DEFAULT_USER;
     fs.writeFileSync(SAVE_PATH, JSON.stringify({ user, savedAt: new Date().toISOString() }, null, 2));
+    sharedWallet.pushFromUser(user, 'tob');
   } catch (e) {
     console.log('[game-server-tob] 存档写盘失败:', e.message);
   }
 }
 
 loadSave();
+sharedWallet.pullIntoUser(DEFAULT_USER, 'tob');
 
 const sessions = {};
 let currentSessionId = null;
 
 function freshUser() {
-  return JSON.parse(JSON.stringify(DEFAULT_USER));
+  const u = JSON.parse(JSON.stringify(DEFAULT_USER));
+  sharedWallet.pullIntoUser(u, 'tob');
+  return u;
 }
 
 let gameState = JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -509,6 +514,7 @@ function handleApi(method, reqPath, body, query) {
     const fresh = buildDefaultUser();
     Object.keys(DEFAULT_USER).forEach(k => delete DEFAULT_USER[k]);
     Object.assign(DEFAULT_USER, fresh);
+    sharedWallet.resetWallet(DEFAULT_USER, 'tob');
     gameState = JSON.parse(JSON.stringify(DEFAULT_STATE));
     Object.keys(sessions).forEach(k => delete sessions[k]);
     currentSessionId = null;
@@ -760,6 +766,7 @@ function handleApi(method, reqPath, body, query) {
 
     let nextLevel = playedLevel;
     let firstChest = false;
+    let rewardEggId = 0;
     if (user) {
       const prog = getLineProgress(user, lineId);
       const prevBest = prog.scores[String(playedLevel)] || 0;
@@ -771,12 +778,35 @@ function handleApi(method, reqPath, body, query) {
           prog.chests[String(playedLevel)] = true;
           firstChest = true;
           user.gold = (user.gold || 0) + 100;
+          // 首通宝箱关卡（第 1 关及每 4 关）额外奖励 1 颗源码蛋，自动联动同步到源码精灵培养器
+          if (playedLevel === 1 || playedLevel % 4 === 0) {
+            rewardEggId = (playedLevel % 8 === 0) ? 202 : 201;
+            if (!user.eggs_info) user.eggs_info = { not_gain_eggs: [], had_gain_eggs: [] };
+            if (!Array.isArray(user.eggs_info.had_gain_eggs)) user.eggs_info.had_gain_eggs = [];
+            const eggRow = user.eggs_info.had_gain_eggs.find(e => e.egg_id === rewardEggId);
+            if (eggRow) eggRow.count = (eggRow.count || 0) + 1;
+            else user.eggs_info.had_gain_eggs.push({ egg_id: rewardEggId, count: 1 });
+          }
         }
       }
       syncSessionAndSave();
     } else if (pass) {
       nextLevel = playedLevel + 1;
       firstChest = true;
+    }
+
+    const awards = [];
+    if (pass) {
+      awards.push({ type: 5, id: 800, num: 100, name: '源码晶石', icon: 'trainer_800' });
+      if (rewardEggId) {
+        awards.push({
+          type: 5,
+          id: rewardEggId,
+          num: 1,
+          name: rewardEggId === 202 ? '稀有源码蛋' : '普通源码蛋',
+          icon: 'trainer_' + rewardEggId,
+        });
+      }
     }
 
     const result = {
@@ -787,7 +817,7 @@ function handleApi(method, reqPath, body, query) {
         animation_res: pass ? 'chest_001' : '',
         animation: pass ? 'Open' : '',
         name: pass ? (firstChest ? '首通宝箱' : '通关宝箱') : '',
-        awards: pass ? [{ type: 5, id: 800, num: 100, name: '源码晶石', icon: 'trainer_800' }] : [],
+        awards,
         gain_flag: pass,
       },
     };
