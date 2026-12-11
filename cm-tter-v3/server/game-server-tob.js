@@ -96,16 +96,16 @@ try {
   console.log('[game-server-tob] 官网离线快照加载失败:', e.message);
 }
 
-// 排位赛段位阶梯（官服段位体系，博士1段 1200 分解锁 219 卓越派派龟专属蛋）
+// 排位赛段位阶梯（对齐官服真实贴图 avatar_json.division_001~030，博士1段 1200 分解锁 219 卓越派派龟专属蛋）
 const QUALIFIER_SEGMENTS = [
-  { min: 0,    name: '青铜学徒', icon: 'qualifier_rank_1_png', levelup: 200 },
-  { min: 200,  name: '白银编程手', icon: 'qualifier_rank_2_png', levelup: 200 },
-  { min: 400,  name: '黄金架构师', icon: 'qualifier_rank_3_png', levelup: 200 },
-  { min: 600,  name: '铂金算法师', icon: 'qualifier_rank_4_png', levelup: 300 },
-  { min: 900,  name: '钻石极客', icon: 'qualifier_rank_5_png', levelup: 300 },
-  { min: 1200, name: '博士1段', icon: 'qualifier_rank_6_png', levelup: 400, isDoctor: true },
-  { min: 1600, name: '博士2段', icon: 'qualifier_rank_7_png', levelup: 500, isDoctor: true },
-  { min: 2100, name: '通天宗师', icon: 'qualifier_rank_8_png', levelup: 0,   isDoctor: true },
+  { min: 0,    name: '见习1段', icon: 'avatar_json.division_006', levelup: 200 },
+  { min: 200,  name: '见习3段', icon: 'avatar_json.division_008', levelup: 200 },
+  { min: 400,  name: '见习5段', icon: 'avatar_json.division_010', levelup: 200 },
+  { min: 600,  name: '学者1段', icon: 'avatar_json.division_011', levelup: 300 },
+  { min: 900,  name: '学者5段', icon: 'avatar_json.division_015', levelup: 300 },
+  { min: 1200, name: '博士1段', icon: 'avatar_json.division_021', levelup: 400, isDoctor: true },
+  { min: 1600, name: '博士5段', icon: 'avatar_json.division_025', levelup: 500, isDoctor: true },
+  { min: 2100, name: '院士5段', icon: 'avatar_json.division_030', levelup: 0,   isDoctor: true },
 ];
 
 function getSegmentByScore(score) {
