@@ -107,9 +107,12 @@ function stopLocalServer() {
 
 function createMainWindow() {
   mainWindow = new BrowserWindow({
-    width: 560,
-    height: 520,
-    title: currentBrand.name + (currentBrand.version ? ' ' + currentBrand.version : ''),
+    width: 960,
+    height: 680,
+    minWidth: 720,
+    minHeight: 540,
+    autoHideMenuBar: true,
+    title: 'CM-TTer · ' + currentBrand.name + (currentBrand.version ? ' ' + currentBrand.version : ''),
     icon: ICON_PATH,
     webPreferences: {
       nodeIntegration: true,
@@ -169,6 +172,7 @@ function openGameWindow(mode) {
   gameWindow = new BrowserWindow({
     width: 1280,
     height: 800,
+    autoHideMenuBar: true,
     title: isDirect ? currentBrand.windowTitle.direct : currentBrand.windowTitle.offline,
     icon: ICON_PATH,
     webPreferences: {

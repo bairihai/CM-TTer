@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>源码精灵 v3</title>
+<title>CM-TTer · 本地私服控制台</title>
 <style>
   :root { --bg:#f6f8fa; --card-bg:#fff; --card-bg-alt:#fafbfc; --text:#24292e; --text-muted:#586069; --border:#e1e4e8; --border-strong:#d1d5da; --hover-bg:#f3f4f6; --table-border:#f0f0f0; --code-bg:#f6f8fa; --link:#0366d6; --green:#2ea44f; --green-hover:#2c974b; --red:#d73a49; --red-hover:#cb2431; --yellow:#d1a015; --orange:#e36209; --purple:#8250df; --blue:#0366d6; --gray:#57606a; --shadow:0 1px 3px rgba(0,0,0,0.08); }
   [data-theme="dark"] { --bg:#0d1117; --card-bg:#161b22; --card-bg-alt:#1c2128; --text:#e6edf3; --text-muted:#8b949e; --border:#30363d; --border-strong:#484f58; --hover-bg:#21262d; --table-border:#21262d; --code-bg:#161b22; --link:#58a6ff; --green:#3fb950; --green-hover:#46c759; --red:#f85149; --red-hover:#da3633; --yellow:#d29922; --orange:#db6d28; --purple:#bc8cff; --blue:#58a6ff; --gray:#8b949e; --shadow:0 1px 3px rgba(0,0,0,0.4); }
@@ -86,6 +86,17 @@
   .stat { padding:10px 12px; background:var(--card-bg-alt); border:1px solid var(--border); border-radius:6px; }
   .stat .label { font-size:11px; color:var(--text-muted); margin-bottom:2px; }
   .stat .value { font-size:16px; font-weight:600; color:var(--text); }
+  .overview-grid { display:grid; grid-template-columns:1.25fr 1fr; gap:16px; margin-bottom:16px; align-items:start; }
+  .overview-grid .card { margin-bottom:0; }
+  @media (max-width: 820px) { .overview-grid { grid-template-columns:1fr; } }
+  .btn.hero { padding:10px 22px; font-size:14px; font-weight:600; }
+  .mini-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+  .mini-stat { padding:8px 10px; background:var(--card-bg-alt); border:1px solid var(--border); border-radius:6px; }
+  .mini-stat .label { font-size:11px; color:var(--text-muted); }
+  .mini-stat .value { font-size:14px; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+  .quick-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  .quick-grid .btn { justify-content:center; }
+  .ver-badge { font-size:11px; padding:2px 8px; border-radius:999px; background:var(--hover-bg); color:var(--text-muted); border:1px solid var(--border); font-weight:500; }
   #brand-switch { font-size:14px; font-weight:600; }
   #brand-switch:hover { background:var(--hover-bg); }
   /* README 渲染区 */
@@ -119,6 +130,7 @@
       <select id="brand-switch" title="切换服务" style="font: inherit; border: 1px solid var(--border-strong); border-radius: 4px; padding: 3px 8px; background: var(--card-bg); color: var(--text); cursor: pointer;">
         <option value="">加载中…</option>
       </select>
+      <span class="ver-badge">CM-TTer v2.0.0</span>
     </div>
     <div class="actions">
       <span class="theme-switch">
@@ -137,54 +149,72 @@
   </div>
   <div class="main">
     <div class="tab-pane active" id="tab-overview">
-      <div class="card">
-        <h2><span class="icon">📖</span> 这玩意是咋跑的</h2>
-        <div class="flow-guide">
-          <div class="flow-step"><div class="num">1</div><div class="content"><b>拦截请求：</b>游戏客户端的所有网络请求被拦截到本地服务器（<code>127.0.0.1:28553</code>），由本地决定怎么响应——这就是"私服"。</div></div>
-          <div class="flow-step"><div class="num">2</div><div class="content"><b>私服模式（默认）：</b>启动私服 <span class="arrow">→</span> 打开游戏 <span class="arrow">→</span> 核心数据由 game-server 返回（自定义昵称/精灵/答题/邮件）<span class="arrow">→</span> 未命中的走缓存或代理回源官方服务器</div></div>
-          <div class="flow-step"><div class="num">3</div><div class="content"><b>直连模式：</b>打开游戏 <span class="arrow">→</span> 请求直连官方服务器并<b>自动录制</b>真实 API 响应（关游戏窗自动停止）<span class="arrow">→</span> 生成规则供私服模式使用</div></div>
-          <div class="flow-step"><div class="num">4</div><div class="content"><b>自定义题库：</b>点右上方「📁 资源目录」或「📁 规则目录」<span class="arrow">→</span> 编辑 <code>question-bank.json</code>（加题/改答案/调每局题数）<span class="arrow">→</span> 去「私服」标签点「重置私服状态」生效</div></div>
-          <div class="flow-step"><div class="num">5</div><div class="content"><b>防沉迷：</b>preload 脚本注入虚拟时间，游戏内 <code>Date.now()</code> 返回伪造值，默认永远是"下一个周日 20:30"。可在「私服」标签调整。</div></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2><span class="icon">🎮</span> 启动游戏</h2>
+          <div class="status-line">
+            <span class="dot" id="server-indicator"></span>
+            <span id="server-status" style="flex:1;">检测中…</span>
+            <button class="btn small primary" id="btn-start-server" style="display:none;">▶ 启动私服</button>
+            <button class="btn small danger" id="btn-stop-server" style="display:none;">⏹ 停止</button>
+          </div>
+          <div class="mode-group">
+            <label class="mode-option selected"><input type="radio" name="mode" value="offline" checked><div class="title">私服模式（推荐）</div><div class="sub">全玩法本地状态机 + 离线缓存</div></label>
+            <label class="mode-option"><input type="radio" name="mode" value="direct"><div class="title">直连模式</div><div class="sub">连官服 + 自动脱敏录制</div></label>
+          </div>
+          <div class="row" style="margin-top:14px;">
+            <button class="btn primary hero" id="btn-open">▶ 打开游戏</button>
+            <button class="btn" id="btn-devtools">⚙ DevTools</button>
+            <button class="btn" id="btn-refresh">↻ 刷新</button>
+          </div>
+          <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+            <button class="btn small" id="btn-open-private-panel" style="display:none;">🌐 纯 HTTP 面板</button>
+            <button class="btn small" id="btn-open-server-folder">📁 资源目录</button>
+            <button class="btn small" id="btn-open-rules-folder">📁 规则目录</button>
+            <button class="btn small" id="btn-open-readme">📖 README</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2><span class="icon">✨</span> 档案概览与快捷工具</h2>
+          <div class="mini-stats">
+            <div class="mini-stat"><div class="label">当前昵称</div><div class="value" id="ov-nick">-</div></div>
+            <div class="mini-stat"><div class="label">源码晶石</div><div class="value" id="ov-gold">-</div></div>
+            <div class="mini-stat"><div class="label">离线缓存</div><div class="value" id="ov-cache">-</div></div>
+          </div>
+          <div class="quick-grid" id="ov-quick-box">
+            <button class="btn small" id="btn-ov-handbook">📖 全图鉴点亮</button>
+            <button class="btn small" id="btn-ov-adv">🧭 秒完当前探险</button>
+            <button class="btn small" id="btn-ov-egg">🥚 秒孵源码蛋</button>
+            <button class="btn small" id="btn-ov-furn">🛋️ 解锁全家具</button>
+          </div>
+          <div class="hint" id="ov-quick-msg" style="margin-top:10px;">🎁 游戏内兑换码：<code>CMTTER</code> / <code>WELCOME</code> / <code>EGG202</code> / <code>GOLD99999</code></div>
         </div>
       </div>
-      <div class="card">
-        <h2><span class="icon">🔌</span> 私服状态</h2>
-        <div class="status-line"><span class="dot" id="server-indicator"></span><span id="server-status">检测中…</span></div>
-        <div class="row">
-          <button class="btn primary" id="btn-start-server" style="display:none;">▶ 启动私服</button>
-          <button class="btn danger" id="btn-stop-server" style="display:none;">⏹ 停止私服</button>
-          <button class="btn" id="btn-open-private-panel" style="display:none;">📂 打开私服面板</button>
-          <button class="btn" id="btn-open-server-folder">📁 资源目录</button>
-          <button class="btn" id="btn-open-rules-folder">📁 规则目录</button>
-          <button class="btn" id="btn-open-readme">📖 查看 README</button>
+
+      <div class="collapse">
+        <div class="head"><span>📖 使用指南 & 功能说明</span><span class="toggle">▶ 点击展开</span></div>
+        <div class="body">
+          <div class="flow-guide">
+            <div class="flow-step"><div class="num">1</div><div class="content"><b>私服模式（默认）：</b>本地 <code>127.0.0.1:28553</code> 完整接管玩法与存档（<code>save.json</code> / <code>save-tob.json</code>），首次联机访问的静态资源自动缓存，后续断网可玩。</div></div>
+            <div class="flow-step"><div class="num">2</div><div class="content"><b>双品牌随时切换：</b>左上角下拉可切换 <b>源码精灵</b>（养成/进化/80 关探险/培养器/家具/商店/答题/NPC 好友）与 <b>通天塔</b>（4 路线 35 关 + 本机 Python 沙箱真实判题）。</div></div>
+            <div class="flow-step"><div class="num">3</div><div class="content"><b>自定义题库：</b>点「📁 规则目录」编辑 <code>question-bank.json</code> 后重启私服或重置状态即可生效。</div></div>
+            <div class="flow-step"><div class="num">4</div><div class="content"><b>防沉迷虚拟时间：</b>preload 默认将游戏内时间偏移至「下一个周日 20:30」且持续流动，可在「⚙ 私服」标签自由调整。</div></div>
+          </div>
         </div>
       </div>
-      <div class="card">
-        <h2><span class="icon">🎮</span> 打开游戏</h2>
-        <div class="mode-group">
-          <label class="mode-option selected"><input type="radio" name="mode" value="offline" checked><div class="title">私服模式</div><div class="sub">本地 mock + 代理回源</div></label>
-          <label class="mode-option"><input type="radio" name="mode" value="direct"><div class="title">直连模式</div><div class="sub">直接连接官方服务器</div></label>
-        </div>
-        <div class="row" style="margin-top:12px;">
-          <button class="btn primary" id="btn-open">▶ 打开游戏</button>
-          <button class="btn" id="btn-devtools">⚙ DevTools</button>
-          <button class="btn" id="btn-refresh">↻ 刷新状态</button>
-        </div>
-        <div class="hint" style="margin-top:8px;">💡 录制区仅在直连模式显示，去「录制」标签操作。</div>
-      </div>
-      <div class="card">
-        <h2><span class="icon">🧹</span> 快速操作</h2>
-        <div class="row">
-          <button class="btn danger" id="btn-cache-clear">🗑 清空资源缓存</button>
-          <button class="btn danger" id="btn-rec-clear">🗑 清空录制数据</button>
-          <button class="btn danger" id="btn-gm-reset">⚡ 重置私服状态</button>
-          <button class="btn" id="btn-reload">⟳ 重载 mock 规则</button>
-        </div>
-        <div class="desc" style="margin-top:8px;">
-          <b>清空资源缓存：</b>删除 <code>server/cache/</code> 下的 HTML/图片/CSS/JS，下次重新从官方服务器拉取。<br>
-          <b>清空录制数据：</b>删除 api-contracts/recording-session/api-flow，保留手动规则。<br>
-          <b>重置私服状态：</b>game-server 内存中的精灵/金币/道具恢复默认值，仅影响私服模式。<br>
-          <b>重载 mock 规则：</b>重新加载 api-rules.json，用于手动改了规则后生效。
+
+      <div class="collapse">
+        <div class="head"><span>🧹 维护与危险操作（清缓存 / 清录制 / 重置存档）</span><span class="toggle">▶ 点击展开</span></div>
+        <div class="body">
+          <div class="row">
+            <button class="btn" id="btn-reload">⟳ 重载 mock 规则</button>
+            <button class="btn danger" id="btn-cache-clear">🗑 清空资源缓存</button>
+            <button class="btn danger" id="btn-rec-clear">🗑 清空录制数据</button>
+            <button class="btn danger" id="btn-gm-reset">⚡ 重置私服状态</button>
+          </div>
+          <div class="desc" style="margin-top:8px;margin-bottom:0;">
+            <b>重载规则：</b>热加载 <code>api-rules.json</code>；<b>清空缓存：</b>删除 <code>server/cache/</code> 下离线资源；<b>清空录制：</b>清理自动录制文件；<b>重置私服：</b>将当前品牌存档还原为初始默认值。
+          </div>
         </div>
       </div>
     </div>
@@ -593,6 +623,23 @@
       showGmFormMsg('操作失败');
     }
   };
+  function showOvQuickMsg(msg) { const el = document.getElementById('ov-quick-msg'); if (el) el.innerHTML = msg; }
+  document.getElementById('btn-ov-handbook').onclick = () => document.getElementById('btn-gm-handbook-full').click();
+  document.getElementById('btn-ov-adv').onclick = async () => {
+    const r = await httpPost('/api/gm/adventure_finish_now');
+    showOvQuickMsg(r && r.ok ? '✓ 已秒完 ' + r.finished + ' 批进行中探险，回游戏内直接领奖结算！' : '✗ 操作失败');
+    refreshStatus(); loadGmState();
+  };
+  document.getElementById('btn-ov-egg').onclick = async () => {
+    const r = await httpPost('/api/gm/egg_finish_now');
+    showOvQuickMsg(r && r.ok ? (r.egg_id ? '✓ 源码蛋已孵熟，回培养器直接开蛋！' : 'ℹ 当前没有正在孵化的蛋') : '✗ 操作失败');
+    refreshStatus(); loadGmState();
+  };
+  document.getElementById('btn-ov-furn').onclick = async () => {
+    const r = await httpPost('/api/gm/unlock_all_furniture');
+    showOvQuickMsg(r && r.ok ? '✓ 已解锁全部 ' + r.count + ' 件家具，回游戏装扮即可使用！' : '✗ 操作失败');
+    refreshStatus(); loadGmState();
+  };
   document.getElementById('btn-gm-save').onclick = async () => {
     if (window.__brandId === 'trainer' && gmUser) {
       const u = JSON.parse(JSON.stringify(gmUser));
@@ -618,7 +665,7 @@
   };
   document.getElementById('gm-form').addEventListener('input', () => { gmFormDirty = true; }, true);
   document.getElementById('gm-form').addEventListener('change', () => { gmFormDirty = true; }, true);
-  async function refreshStatus() { const log = document.getElementById('log'); if (!serverRunning) { document.getElementById('stat-rules').textContent = '-'; document.getElementById('stat-assets').textContent = '-'; document.getElementById('stat-cache-files').textContent = '-'; document.getElementById('stat-cache-size').textContent = '-'; document.getElementById('stat-server').innerHTML = '<span style="color:var(--red);">未运行</span>'; log.innerText = '私服未运行，请先到「总览」标签启动私服'; return; } const s = await ipcRenderer.invoke('get-status'); if (s.error) { log.innerText = '错误: ' + s.error; return; } if (s.brand) { window.__brandId = s.brand.id; const logoEl = document.getElementById('brand-logo'); const sel = document.getElementById('brand-switch'); if (logoEl && s.brand.logo) logoEl.textContent = s.brand.logo; if (sel) sel.value = s.brand.id; if (typeof updateTobNotice === 'function') updateTobNotice(s.brand); } const cache = s.cache || { files: 0, bytes: 0 }; const gs = s.gameServer || {}; document.getElementById('stat-rules').textContent = s.rules || 0; document.getElementById('stat-assets').textContent = s.assets || 0; document.getElementById('stat-cache-files').textContent = cache.files || 0; document.getElementById('stat-cache-size').textContent = formatBytes(cache.bytes || 0); if (gs.online && gs.user) { document.getElementById('stat-server').innerHTML = '<span style="color:var(--green);">在线</span>'; } else { document.getElementById('stat-server').innerHTML = '<span style="color:var(--red);">未登录</span>'; } if (!s.recent || s.recent.length === 0) { log.innerText = '（还没有请求，先打开游戏窗口）'; return; } const lines = s.recent.map((r) => { const tagMap = { 'game-server': 'game-server', cache: 'cache', mock: 'mock', local: 'local', proxy: 'proxy', 'catch-all': 'catch-all', direct: 'direct' }; const tag = tagMap[r.hit] || 'error'; const tagText = r.hit === 'mock' ? ('mock:' + (r.rule || '')) : r.hit; return r.t + ' <span class="tag ' + tag + '">' + tagText + '</span> ' + r.method + ' ' + r.url; }); log.innerHTML = lines.join('\n'); }
+  async function refreshStatus() { const log = document.getElementById('log'); if (!serverRunning) { document.getElementById('stat-rules').textContent = '-'; document.getElementById('stat-assets').textContent = '-'; document.getElementById('stat-cache-files').textContent = '-'; document.getElementById('stat-cache-size').textContent = '-'; document.getElementById('stat-server').innerHTML = '<span style="color:var(--red);">未运行</span>'; document.getElementById('ov-nick').textContent = '-'; document.getElementById('ov-gold').textContent = '-'; document.getElementById('ov-cache').textContent = '-'; log.innerText = '私服未运行，请先到「总览」标签启动私服'; return; } const s = await ipcRenderer.invoke('get-status'); if (s.error) { log.innerText = '错误: ' + s.error; return; } if (s.brand) { window.__brandId = s.brand.id; const logoEl = document.getElementById('brand-logo'); const sel = document.getElementById('brand-switch'); if (logoEl && s.brand.logo) logoEl.textContent = s.brand.logo; if (sel) sel.value = s.brand.id; const qBox = document.getElementById('ov-quick-box'); if (qBox) qBox.style.display = (s.brand.id === 'trainer') ? 'grid' : 'none'; if (s.brand.id !== 'trainer') { showOvQuickMsg('🗼 通天塔模式已启用：4 条探索路线 × 35 关进度自动保存，支持本机 Python 沙箱真实判题。'); } if (typeof updateTobNotice === 'function') updateTobNotice(s.brand); } const cache = s.cache || { files: 0, bytes: 0 }; const gs = s.gameServer || {}; document.getElementById('stat-rules').textContent = s.rules || 0; document.getElementById('stat-assets').textContent = s.assets || 0; document.getElementById('stat-cache-files').textContent = cache.files || 0; document.getElementById('stat-cache-size').textContent = formatBytes(cache.bytes || 0); document.getElementById('ov-cache').textContent = (cache.files || 0) + ' 项 · ' + formatBytes(cache.bytes || 0); if (gs.online && gs.user) { document.getElementById('stat-server').innerHTML = '<span style="color:var(--green);">在线</span>'; document.getElementById('ov-nick').textContent = gs.user.nick || '-'; document.getElementById('ov-gold').textContent = gs.user.gold !== undefined ? String(gs.user.gold) : '-'; } else { document.getElementById('stat-server').innerHTML = '<span style="color:var(--red);">未登录</span>'; document.getElementById('ov-nick').textContent = '未登录'; document.getElementById('ov-gold').textContent = '-'; } if (!s.recent || s.recent.length === 0) { log.innerText = '（还没有请求，先打开游戏窗口）'; return; } const lines = s.recent.map((r) => { const tagMap = { 'game-server': 'game-server', cache: 'cache', mock: 'mock', local: 'local', proxy: 'proxy', 'catch-all': 'catch-all', direct: 'direct' }; const tag = tagMap[r.hit] || 'error'; const tagText = r.hit === 'mock' ? ('mock:' + (r.rule || '')) : r.hit; return r.t + ' <span class="tag ' + tag + '">' + tagText + '</span> ' + r.method + ' ' + r.url; }); log.innerHTML = lines.join('\n'); }
   document.querySelectorAll('.collapse > .head').forEach(h => { h.onclick = () => { const sec = h.parentElement; sec.classList.toggle('open'); const toggle = h.querySelector('.toggle'); if (toggle) { toggle.textContent = sec.classList.contains('open') ? '▼ 点击收起' : '▶ 点击展开'; } }; });
   async function loadFileContent(type, ipcName, infoId, contentId) { const infoEl = document.getElementById(infoId); const contentEl = document.getElementById(contentId); infoEl.textContent = '加载中...'; const data = await ipcRenderer.invoke(ipcName); if (data && data.error) { contentEl.textContent = '加载失败: ' + data.error; infoEl.textContent = '✗ 失败'; return; } if (type === 'rules') { const count = Array.isArray(data) ? data.length : 0; const auto = Array.isArray(data) ? data.filter(r => r._meta && r._meta.autoGenerated).length : 0; infoEl.textContent = '共 ' + count + ' 条（手动 ' + (count - auto) + ' + 自动 ' + auto + '）'; } else if (type === 'contracts') { infoEl.textContent = '共 ' + Object.keys(data || {}).length + ' 个 API'; } else if (type === 'session') { if (!data) { contentEl.textContent = '（还没有录制数据，先在直连模式下录制一次）'; infoEl.textContent = '无数据'; return; } infoEl.textContent = '共 ' + (data.totalRecords || 0) + ' 条记录'; } else if (type === 'flow') { infoEl.textContent = '共 ' + ((data && data.calls) ? data.calls.length : 0) + ' 次调用'; } contentEl.textContent = JSON.stringify(data, null, 2); }
   document.getElementById('btn-file-rules-refresh').onclick = () => loadFileContent('rules', 'get-file-rules', 'file-rules-info', 'file-rules-content');
