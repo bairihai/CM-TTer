@@ -16,6 +16,7 @@ cm-tter-v3/server/cache-tob/
 cm-tter-v3/.electron-data/
 cm-tter-v3/server/save.json
 cm-tter-v3/server/save-tob.json
+*.bak
 
 # 抓包与录制原始数据（含真实接口响应与凭据，禁止入库）
 *.har

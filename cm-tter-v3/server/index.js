@@ -689,7 +689,12 @@ function createServer() {
         cache: cs,
         gameServer: {
           online: gs.online,
-          user: gs.user ? { nick: gs.user.nick, gold: gs.user.gold, user_id: gs.user.user_id } : null,
+          user: gs.user ? {
+            nick: gs.user.nick,
+            gold: gs.user.gold,
+            user_id: gs.user.user_id,
+            elfsCount: Array.isArray(gs.user.elfs) ? gs.user.elfs.length : null,
+          } : null,
           sessions: gs.online ? 1 : 0,
         },
         recent: reqLog.slice(-30),

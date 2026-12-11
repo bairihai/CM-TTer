@@ -1,6 +1,6 @@
 {
   "name": "cm-tter-v3",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "CM-TTer — 源码精灵 & 通天塔 本地开源私服与离线客户端",
   "main": "main.js",
   "scripts": {

@@ -4,7 +4,7 @@
     "trainer": {
       "name": "源码精灵",
       "logo": "🎮",
-      "version": "v2.0",
+      "version": "v3",
       "entryUrl": "https://trainer-pc.codemao.cn/",
       "windowTitle": {
         "direct": "源码精灵 - 官方版",
@@ -23,7 +23,7 @@
     "tob": {
       "name": "通天塔",
       "logo": "🚀",
-      "version": "v2.0",
+      "version": "v3",
       "entryUrl": "https://tob.codemao.cn/",
       "windowTitle": {
         "direct": "通天塔 - 官方版",
