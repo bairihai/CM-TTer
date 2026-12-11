@@ -59,6 +59,7 @@ const KNOWN_API_PATHS = [
 
 const SAVE_PATH = path.join(__dirname, 'save-tob.json');
 const QUESTION_BANK_PATH = path.join(__dirname, 'rules-tob', 'question-bank.json');
+const LOCAL_BANK_PATH = path.join(__dirname, 'rules-tob', 'local-bank.json');
 
 const TOB_LINES = [
   {
@@ -234,14 +235,46 @@ function getLineProgress(user, lineId) {
 
 // ==================== 题库与本地 Python 沙箱判题 ====================
 
-let questionBank = { config: {}, questions: [] };
+let questionBank = { config: {}, questions: [], linesMeta: {}, levels: {} };
 function loadQuestionBank() {
+  let base = { config: {}, questions: [], linesMeta: {}, levels: {} };
   try {
-    questionBank = JSON.parse(fs.readFileSync(QUESTION_BANK_PATH, 'utf8'));
-    console.log(`[game-server-tob] 题库加载: ${questionBank.questions.length} 道题`);
+    base = Object.assign(base, JSON.parse(fs.readFileSync(QUESTION_BANK_PATH, 'utf8')));
   } catch (e) {
-    console.log(`[game-server-tob] 题库加载失败: ${e.message}`);
+    console.log(`[game-server-tob] 默认题库加载失败: ${e.message}`);
   }
+  const byId = new Map();
+  for (const q of (base.questions || [])) {
+    if (q && q.id) byId.set(q.id, q);
+  }
+  let localCount = 0;
+  let localLevels = 0;
+  try {
+    if (fs.existsSync(LOCAL_BANK_PATH)) {
+      const local = JSON.parse(fs.readFileSync(LOCAL_BANK_PATH, 'utf8'));
+      for (const q of (local.questions || [])) {
+        if (q && q.id) {
+          byId.set(q.id, q);
+          localCount++;
+        }
+      }
+      if (local.linesMeta && typeof local.linesMeta === 'object') {
+        base.linesMeta = Object.assign({}, base.linesMeta, local.linesMeta);
+      }
+      if (local.levels && typeof local.levels === 'object') {
+        base.levels = Object.assign({}, base.levels, local.levels);
+        localLevels = Object.keys(local.levels).length;
+      }
+    }
+  } catch (e) {
+    console.log(`[game-server-tob] 本地扩展题库加载失败: ${e.message}`);
+  }
+  base.questions = Array.from(byId.values());
+  questionBank = base;
+  console.log(
+    `[game-server-tob] 题库加载: 共 ${questionBank.questions.length} 题` +
+    (localCount ? `（含本地扩展 ${localCount} 题 / ${localLevels} 关）` : '')
+  );
 }
 loadQuestionBank();
 
@@ -337,16 +370,32 @@ function resetAnswerState() {
 }
 resetAnswerState();
 
-function pickRandomQuestions(n) {
-  const all = questionBank.questions.slice();
-  for (let i = all.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [all[i], all[j]] = [all[j], all[i]];
+function toPublicQuestion(q) {
+  const { correct_choice_submit_id, correct_choice_submit_ids, correct_yesno_submit_id, correct_blank_answer, _line_id, _level, ...publicFields } = q;
+  return publicFields;
+}
+
+function pickRandomQuestions(n, lineId) {
+  let pool = questionBank.questions.slice();
+  if (lineId) {
+    const byLine = pool.filter(q => q._line_id === lineId);
+    if (byLine.length >= Math.min(n, 3)) pool = byLine;
   }
-  return all.slice(0, Math.min(n, all.length)).map(q => {
-    const { correct_choice_submit_id, correct_yesno_submit_id, correct_blank_answer, ...publicFields } = q;
-    return publicFields;
-  });
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, Math.min(n, pool.length)).map(toPublicQuestion);
+}
+
+function pickQuestionsForLevel(lineId, level, fallbackCount) {
+  const key = `${lineId}:${level}`;
+  const ids = questionBank.levels && questionBank.levels[key];
+  if (Array.isArray(ids) && ids.length > 0) {
+    const matched = ids.map(id => findQuestion(id)).filter(Boolean);
+    if (matched.length > 0) return matched.map(toPublicQuestion);
+  }
+  return pickRandomQuestions(fallbackCount, lineId);
 }
 
 function findQuestion(id) {
@@ -620,12 +669,17 @@ function handleApi(method, reqPath, body, query) {
   }
 
   if (p === 'explore/getlineinfo' && m === 'GET') {
-    const lineId = Number(q.map_id || q.line_id || 58);
+    const lineId = Number(q.mapId || q.map_id || q.line_id || 58);
     const prog = user ? getLineProgress(user, lineId) : { open_level: 1, scores: {}, chests: {} };
-    const maxLevel = LEVEL_NAMES.length;
+    const meta = questionBank.linesMeta && questionBank.linesMeta[String(lineId)];
+    const names = (meta && Array.isArray(meta.level_names) && meta.level_names.length > 0)
+      ? meta.level_names
+      : LEVEL_NAMES;
+    const maxLevel = (meta && meta.max_level) || names.length;
     const openLevel = Math.min(maxLevel, Math.max(1, prog.open_level || 1));
-    const levelList = LEVEL_NAMES.map((name, idx) => {
+    const levelList = Array.from({ length: maxLevel }, (_, idx) => {
       const lv = idx + 1;
+      const name = names[idx] || `第 ${lv} 关`;
       const hasChest = lv === 1 || lv % 4 === 0 || lv === maxLevel;
       return {
         level: lv,
@@ -642,7 +696,7 @@ function handleApi(method, reqPath, body, query) {
     });
     return [200, {
       cur_level: openLevel,
-      level_name: LEVEL_NAMES[openLevel - 1] || `第 ${openLevel} 关`,
+      level_name: names[openLevel - 1] || `第 ${openLevel} 关`,
       open_level: openLevel,
       max_level: maxLevel,
       level_list: levelList,
@@ -652,13 +706,13 @@ function handleApi(method, reqPath, body, query) {
   // ==================== 探索答题系统 ====================
 
   if (p === 'explore/getlevelinfo' && m === 'GET') {
-    const reqLine = Number(q.map_id || q.line_id || answerState.lineId || 58);
+    const reqLine = Number(q.mapId || q.map_id || q.line_id || answerState.lineId || 58);
     const reqLevel = Number(q.level || answerState.level || 1);
     if (answerState.currentQuestions.length === 0 || answerState.lineId !== reqLine || answerState.level !== reqLevel) {
       const n = (questionBank.config && questionBank.config.questions_per_round) || 5;
       answerState.lineId = reqLine;
       answerState.level = reqLevel;
-      answerState.currentQuestions = pickRandomQuestions(n);
+      answerState.currentQuestions = pickQuestionsForLevel(reqLine, reqLevel, n);
       answerState.currentIndex = 0;
       answerState.correctCount = 0;
       answerState.skippedIds = [];

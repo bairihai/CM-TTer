@@ -27,8 +27,10 @@ cm-tter-v3/server/rules/recording-session.json
 cm-tter-v3/server/rules/api-contracts.json
 cm-tter-v3/server/rules/api-flow.json
 cm-tter-v3/server/rules/adventure-capture.json
+cm-tter-v3/server/rules/local-bank.json
 cm-tter-v3/server/rules-tob/api-contracts.json
 cm-tter-v3/server/rules-tob/build-question-bank.js
+cm-tter-v3/server/rules-tob/local-bank.json
 
 # 个人笔记与历史草稿
 vibe-coding.md

@@ -201,6 +201,11 @@ async function run() {
     await test('每日答题：抽题 → 提交正确答案加经验 → 领取奖励入包', async () => {
       const qBank = JSON.parse(fs.readFileSync(path.join(SERVER_DIR, 'rules', 'question-bank.json'), 'utf8'));
       const ansMap = new Map(qBank.questions.map(q => [q.id, q.correct_submit_id]));
+      const localBankPath = path.join(SERVER_DIR, 'rules', 'local-bank.json');
+      if (fs.existsSync(localBankPath)) {
+        const lb = JSON.parse(fs.readFileSync(localBankPath, 'utf8'));
+        for (const q of (lb.questions || [])) ansMap.set(q.id, q.correct_submit_id);
+      }
       assert.ok(qBank.questions.length >= 20);
       const day = await req('GET', pUrl('https://api.codemao.cn/trainer/answer/day?answer_type=1'));
       assert.strictEqual(day.json.questions.length, 5);
@@ -284,7 +289,7 @@ async function run() {
 
       // 抽题
       const lv = (await req('GET', pUrl('https://tob-api.codemao.cn/explore/getlevelinfo?map_id=58&level=1'))).json;
-      assert.strictEqual(lv.question_list.length, 5);
+      assert.ok(Array.isArray(lv.question_list) && lv.question_list.length >= 1);
 
       // 1) 单选题判分（2093 正确答案 2）
       const cOk = (await req('POST', pUrl('https://tob-api.codemao.cn/explore/answer_choice_question'), {

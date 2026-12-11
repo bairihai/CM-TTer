@@ -28,6 +28,7 @@ const RULES_DIR = path.join(__dirname, 'rules');
 const GAME_DATA_PATH = path.join(RULES_DIR, 'game-data.json');
 const ROSTER_PATH = path.join(RULES_DIR, 'elf-roster.json');
 const QUESTION_BANK_PATH = path.join(RULES_DIR, 'question-bank.json');
+const LOCAL_BANK_PATH = path.join(RULES_DIR, 'local-bank.json');
 const SAVE_PATH = path.join(__dirname, 'save.json');
 
 let gameData = {
@@ -655,12 +656,36 @@ function rollEggGasha(eggId, user) {
 
 let questionBank = { config: {}, questions: [] };
 function loadQuestionBank() {
+  let base = { config: {}, questions: [] };
   try {
-    questionBank = JSON.parse(fs.readFileSync(QUESTION_BANK_PATH, 'utf8'));
-    console.log(`[game-server] 题库加载: ${questionBank.questions.length} 道题`);
+    base = JSON.parse(fs.readFileSync(QUESTION_BANK_PATH, 'utf8'));
   } catch (e) {
     console.log(`[game-server] 题库加载失败: ${e.message}`);
   }
+  const byId = new Map();
+  for (const q of (base.questions || [])) {
+    if (q && q.id) byId.set(q.id, q);
+  }
+  let localCount = 0;
+  try {
+    if (fs.existsSync(LOCAL_BANK_PATH)) {
+      const local = JSON.parse(fs.readFileSync(LOCAL_BANK_PATH, 'utf8'));
+      for (const q of (local.questions || [])) {
+        if (q && q.id) {
+          byId.set(q.id, q);
+          localCount++;
+        }
+      }
+    }
+  } catch (e) {
+    console.log(`[game-server] 本地扩展题库加载失败: ${e.message}`);
+  }
+  base.questions = Array.from(byId.values());
+  questionBank = base;
+  console.log(
+    `[game-server] 题库加载: 共 ${questionBank.questions.length} 道题` +
+    (localCount ? `（含本地扩展 ${localCount} 题）` : '')
+  );
 }
 loadQuestionBank();
 
