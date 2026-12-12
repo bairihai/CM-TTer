@@ -1037,7 +1037,7 @@ function handleApi(method, reqPath, body, query) {
   const user = gameState.user;
 
   if (p === 'trainer/user/get_info') {
-    if (user) sharedWallet.pullIntoUser(user, 'trainer');
+    if (user && sharedWallet.pullIntoUser(user, 'trainer')) syncSessionAndSave();
     return [200, user || {}];
   }
   if (p === 'trainer/user/redpoint') {
@@ -1065,6 +1065,7 @@ function handleApi(method, reqPath, body, query) {
     return [200, user ? (user.elfs || []) : []];
   }
   if (p === 'trainer/user/blocks') {
+    if (user && sharedWallet.pullIntoUser(user, 'trainer')) syncSessionAndSave();
     return [200, user ? (user.blocks || []) : []];
   }
   if (p === 'trainer/user/reward/info' || p === 'trainer/user/reward') {
@@ -1539,6 +1540,7 @@ function handleApi(method, reqPath, body, query) {
   //   4=ALREADY_GOT_FURNITURE(已拥有), 5=DONT_GET_PAPER(无图纸)
   if (p === 'trainer/furniture' && m === 'GET') {
     if (!user) return [200, []];
+    if (sharedWallet.pullIntoUser(user, 'trainer')) syncSessionAndSave();
     const owned = new Set(user.furniture_owned || []);
     const drawings = new Set(user.furniture_drawings || []);
     const list = (gameData.furniture || []).map(f => {
@@ -1881,7 +1883,10 @@ function handleApi(method, reqPath, body, query) {
   // ==================== 每日答题系统（真实经验升级 + 奖励入包） ====================
 
   if (p === 'trainer/answer/day/integral' && m === 'GET') {
-    if (user) refreshDailyAnswerChances(user);
+    if (user) {
+      if (sharedWallet.pullIntoUser(user, 'trainer')) syncSessionAndSave();
+      refreshDailyAnswerChances(user);
+    }
     const integrals = (user && Array.isArray(user.answer_integrals))
       ? JSON.parse(JSON.stringify(user.answer_integrals))
       : buildDefaultUser().answer_integrals;

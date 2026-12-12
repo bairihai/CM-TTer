@@ -15,7 +15,7 @@ const path = require('path');
 
 const WALLET_PATH = path.join(__dirname, 'shared-wallet.json');
 const DEFAULT_EGG_IDS = [201, 202, 203, 205];
-const DEFAULT_DICE = 5;
+const DEFAULT_DICE = 3;
 
 function normalizeEggList(list) {
   const map = new Map();
@@ -46,6 +46,7 @@ function readWallet() {
       nick: typeof raw.nick === 'string' ? raw.nick : '',
       egg_list: normalizeEggList(raw.egg_list),
       dice: typeof raw.dice === 'number' ? Math.max(0, raw.dice) : DEFAULT_DICE,
+      pending_items: Array.isArray(raw.pending_items) ? raw.pending_items : [],
       updatedAt: raw.updatedAt || null,
     };
   } catch (e) {
@@ -59,11 +60,15 @@ function writeWallet(wallet) {
     const diceVal = typeof wallet.dice === 'number'
       ? Math.max(0, wallet.dice)
       : (prev ? prev.dice : DEFAULT_DICE);
+    const pendingItems = Array.isArray(wallet.pending_items)
+      ? wallet.pending_items
+      : (prev && Array.isArray(prev.pending_items) ? prev.pending_items : []);
     const out = {
       gold: Math.max(0, Number(wallet.gold) || 0),
       nick: String(wallet.nick || ''),
       egg_list: normalizeEggList(wallet.egg_list),
       dice: diceVal,
+      pending_items: pendingItems,
       updatedAt: new Date().toISOString(),
     };
     fs.writeFileSync(WALLET_PATH, JSON.stringify(out, null, 2));
@@ -98,8 +103,9 @@ function applyEggsToUser(user, brand, eggList) {
 }
 
 // 从共享钱包同步最新资产到当前品牌用户对象；若钱包尚未初始化则用当前用户初始化
+// 返回 true 表示吸收了待入包道具（调用方可据此落盘 save.json）
 function pullIntoUser(user, brand) {
-  if (!user) return;
+  if (!user) return false;
   const w = readWallet();
   if (!w) {
     writeWallet({
@@ -107,12 +113,45 @@ function pullIntoUser(user, brand) {
       nick: user.nick || '',
       egg_list: extractUserEggs(user, brand),
       dice: DEFAULT_DICE,
+      pending_items: [],
     });
-    return;
+    return false;
   }
   user.gold = w.gold;
   if (w.nick) user.nick = w.nick;
   applyEggsToUser(user, brand, w.egg_list);
+
+  // 源码大富翁产出的积木/零食/答题券/家具图纸实时同步入源码精灵背包
+  let absorbed = false;
+  if (brand === 'trainer' && Array.isArray(w.pending_items) && w.pending_items.length > 0) {
+    if (!Array.isArray(user.blocks)) user.blocks = [];
+    if (!Array.isArray(user.furniture_drawings)) user.furniture_drawings = [];
+    const ownedFurniture = new Set(user.furniture_owned || []);
+    for (const it of w.pending_items) {
+      if (!it || !it.kind) continue;
+      const cnt = Math.max(1, Number(it.count) || 1);
+      if (it.kind === 'block' && it.id) {
+        const bid = Number(it.id);
+        const row = user.blocks.find(b => Number(b.block_id) === bid);
+        if (row) row.num = (Number(row.num) || 0) + cnt;
+        else user.blocks.push({ block_id: bid, num: cnt });
+        absorbed = true;
+      } else if (it.kind === 'ticket') {
+        user.answer_ticket = Math.max(0, Number(user.answer_ticket) || 0) + cnt;
+        absorbed = true;
+      } else if (it.kind === 'drawing' && it.id) {
+        const fid = Number(it.id);
+        if (!ownedFurniture.has(fid) && !user.furniture_drawings.includes(fid)) {
+          user.furniture_drawings.push(fid);
+        }
+        absorbed = true;
+      }
+    }
+    if (absorbed) {
+      writeWallet(Object.assign({}, w, { pending_items: [] }));
+    }
+  }
+  return absorbed;
 }
 
 // 将当前品牌用户的最新资产推送到共享钱包
@@ -124,16 +163,18 @@ function pushFromUser(user, brand) {
     nick: user.nick || '',
     egg_list: extractUserEggs(user, brand),
     dice: prev ? prev.dice : DEFAULT_DICE,
+    pending_items: prev && Array.isArray(prev.pending_items) ? prev.pending_items : [],
   });
 }
 
 // 跨端原子增量发奖（供大富翁、通天塔排位/过关、源码精灵日常直接调用）
-function grantReward({ gold = 0, eggs = [], dice = 0 } = {}) {
+function grantReward({ gold = 0, eggs = [], dice = 0, items = [] } = {}) {
   const cur = readWallet() || {
     gold: 2000,
     nick: '彪悍勇猛白日海',
     egg_list: normalizeEggList([]),
     dice: DEFAULT_DICE,
+    pending_items: [],
   };
   const map = new Map();
   for (const row of normalizeEggList(cur.egg_list)) {
@@ -147,12 +188,24 @@ function grantReward({ gold = 0, eggs = [], dice = 0 } = {}) {
       map.set(eid, Math.max(0, (map.get(eid) || 0) + delta));
     }
   }
+  const nextPending = Array.isArray(cur.pending_items) ? cur.pending_items.slice() : [];
+  if (Array.isArray(items)) {
+    for (const it of items) {
+      if (!it || !it.kind) continue;
+      nextPending.push({
+        kind: String(it.kind),
+        id: Number(it.id || 0),
+        count: Math.max(1, Number(it.count || 1)),
+      });
+    }
+  }
   const nextEggs = Array.from(map.entries()).map(([egg_id, count]) => ({ egg_id, count }));
   return writeWallet({
     gold: Math.max(0, (cur.gold || 0) + Number(gold || 0)),
     nick: cur.nick || '',
     egg_list: nextEggs,
     dice: Math.max(0, (cur.dice || 0) + Number(dice || 0)),
+    pending_items: nextPending,
   });
 }
 
@@ -162,6 +215,7 @@ function consumeDice(n = 1) {
     nick: '彪悍勇猛白日海',
     egg_list: normalizeEggList([]),
     dice: DEFAULT_DICE,
+    pending_items: [],
   };
   if (cur.dice < n) return { ok: false, dice: cur.dice };
   const next = writeWallet(Object.assign({}, cur, { dice: cur.dice - n }));
@@ -175,6 +229,7 @@ function resetWallet(user, brand) {
       nick: user.nick || '',
       egg_list: extractUserEggs(user, brand),
       dice: DEFAULT_DICE,
+      pending_items: [],
     });
   } else if (fs.existsSync(WALLET_PATH)) {
     try { fs.unlinkSync(WALLET_PATH); } catch (e) {}

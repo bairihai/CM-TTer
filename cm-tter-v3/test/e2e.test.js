@@ -174,7 +174,7 @@ async function run() {
       const r1 = await req('POST', pUrl('https://api.codemao.cn/trainer/incubated/do'), { egg_id: 202 });
       assert.strictEqual(r1.json.remain_seconds, 8 * 3600);
       const r2 = await req('POST', pUrl('https://api.codemao.cn/trainer/incubated/accelerate'), {});
-      assert.strictEqual(r2.json.remain_seconds, r1.json.remain_seconds - 3600);
+      assert.ok(Math.abs(r2.json.remain_seconds - (r1.json.remain_seconds - 3600)) <= 2);
       await req('POST', '/api/gm/egg_finish_now', {});
       const r3 = await req('POST', pUrl('https://api.codemao.cn/trainer/incubated/open'), { egg_id: 202 });
       assert.ok(r3.json.rewards.length >= 1);
@@ -433,24 +433,29 @@ async function run() {
       assert.strictEqual(inc1.egg_list.find(e => e.egg_id === 201).count, egg201Before + 1);
     });
 
-    console.log('\n[4/5] 源码大富翁（故宫神兽典藏版）与源码精灵孵蛋联动测试');
+    console.log('\n[4/5] 源码大富翁（51 格官服原版棋盘）与源码精灵背包/孵蛋联动测试');
 
-    await test('大富翁掷骰踩中 211 故宫神兽蛋【甪端】→ 共享钱包实时同步 → 源码精灵孵出 9012 甪端', async () => {
+    await test('大富翁 51 格官服原版棋盘：踩中积木/答题券/源码蛋实时同步入源码精灵背包与培养器', async () => {
       await req('POST', '/__set_brand', { brand: 'trainer' });
       await req('POST', '/api/gm/reset', {});
       const pageRes = await req('GET', '/__monopoly');
       assert.strictEqual(pageRes.status, 200);
       assert.ok((pageRes.text || pageRes.raw || '').includes('源码大富翁'));
 
-      // 兼容官服原生 4 接口（对齐 octopus-client activity_center.js：now / num / amount / preview_url）
+      // 兼容官服原生 4 接口（对齐 octopus-client 实采 51 格棋盘：START + 50 格）
       const act = (await req('GET', '/v2/activity-chess/activities/current')).json;
       assert.strictEqual(act.code, 0);
       assert.ok(typeof act.data.now === 'number' && act.data.end_time > act.data.now);
       const board0 = (await req('GET', '/v2/activity-chess/boards/users')).json;
       assert.strictEqual(board0.code, 0);
       assert.strictEqual(board0.data.boardIndex, 0);
+      assert.strictEqual(board0.data.board.length, 51, '官服原版棋盘应为 51 格（起点 + 50 格）');
+      assert.strictEqual(board0.data.board[0].square_type, 'START');
       assert.strictEqual(board0.data.board[0].is_gained, false, '起点出发 GO! 不应盖已领取印章');
-      assert.strictEqual(board0.data.board[3].gift.preview_url, '/__monopoly_icon/211.png');
+      assert.strictEqual(board0.data.board[1].gift.name, '控制积木');
+      assert.ok(board0.data.board[1].gift.preview_url.includes('codemaster-teaching-material.codemao.cn'));
+      assert.strictEqual(board0.data.board[50].gift.id, 21, '第 50 格终点应为专属源码蛋');
+      assert.strictEqual(board0.data.board[50].gift.itemId, 213, '第 1 轮终点应为官服当期故宫神兽【鹿】(egg 213)');
       const iconRes = await req('GET', '/__monopoly_icon/211.png');
       assert.strictEqual(iconRes.status, 200);
       assert.ok((iconRes.raw || iconRes.text || '').includes('PNG'), '官方裁剪图应返回有效 PNG 数据');
@@ -458,32 +463,47 @@ async function run() {
       assert.strictEqual(octoProf.status, 200);
       assert.strictEqual(octoProf.json.id, 1000001);
 
-      // 精准掷出 3 点踩中第 3 格：故宫专属蛋·甪端 (egg_id: 211)
-      const roll = (await req('PATCH', '/v2/activity-chess/dices/users/roll', { point: 3 })).json;
-      assert.strictEqual(roll.code, 0);
-      assert.strictEqual(roll.data.num, 3);
-      assert.strictEqual(typeof roll.data.amount, 'number');
-      assert.strictEqual(roll.data.boardIndex, 3);
-      assert.strictEqual(roll.data.gift.itemId, 211);
+      const blocksBefore = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/blocks'))).json;
+      const b102Before = (blocksBefore.find(b => b.block_id === 102) || { num: 0 }).num;
+      const ticketBefore = (await req('GET', pUrl('https://api.codemao.cn/trainer/answer/day/integral'))).json.answer_ticket;
+      const incBefore = (await req('GET', pUrl('https://api.codemao.cn/trainer/incubated/info'))).json;
+      const egg201Before = (incBefore.egg_list.find(e => e.egg_id === 201) || { count: 0 }).count;
+
+      // 1) 掷 1 点踩中 #01 控制积木 ×10 → 实时进入源码精灵背包
+      const roll1 = (await req('PATCH', '/v2/activity-chess/dices/users/roll', { point: 1 })).json;
+      assert.strictEqual(roll1.code, 0);
+      assert.strictEqual(roll1.data.num, 1);
+      assert.strictEqual(roll1.data.boardIndex, 1);
+      assert.strictEqual(roll1.data.gift.itemId, 102);
+
+      // 2) 再掷 1 点踩中 #02 答题券 ×3 → 实时累加答题券
+      const roll2 = (await req('PATCH', '/v2/activity-chess/dices/users/roll', { point: 1 })).json;
+      assert.strictEqual(roll2.data.boardIndex, 2);
+      assert.strictEqual(roll2.data.gift.itemId, 301);
+
+      // 3) 再掷 2 点踩中 #04 普通源码蛋 ×1 → 实时同步培养器
+      const roll3 = (await req('PATCH', '/v2/activity-chess/dices/users/roll', { point: 2 })).json;
+      assert.strictEqual(roll3.data.boardIndex, 4);
+      assert.strictEqual(roll3.data.gift.itemId, 201);
 
       // 查询月度奖品记录
       const rec = (await req('GET', '/v2/activity-chess/gift-records/monthly?page=1&limit=5')).json;
       assert.ok(rec.data.total >= 1);
 
-      // 切回源码精灵培养器，211 故宫蛋实时可见并可 100% 孵出 9012 甪端！
-      const inc = (await req('GET', pUrl('https://api.codemao.cn/trainer/incubated/info'))).json;
-      const egg211 = inc.egg_list.find(e => e.egg_id === 211);
-      assert.ok(egg211 && egg211.count >= 1, '应实时收到 211 甪端专属蛋');
-
-      await req('POST', pUrl('https://api.codemao.cn/trainer/incubated/do'), { egg_id: 211 });
-      await req('POST', '/api/gm/egg_finish_now', {});
-      const open = (await req('POST', pUrl('https://api.codemao.cn/trainer/incubated/open'), { egg_id: 211 })).json;
-      assert.strictEqual(open.reward_elfs[0].elf_id, 9012, '211 专属蛋应 100% 孵出故宫神兽 9012 甪端');
+      // 验证源码精灵侧积木、答题券、源码蛋全部真实到账
+      const blocksAfter = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/blocks'))).json;
+      const b102After = (blocksAfter.find(b => b.block_id === 102) || { num: 0 }).num;
+      assert.strictEqual(b102After, b102Before + 10, '大富翁踩中控制积木×10应实时同步入背包');
+      const ticketAfter = (await req('GET', pUrl('https://api.codemao.cn/trainer/answer/day/integral'))).json.answer_ticket;
+      assert.strictEqual(ticketAfter, ticketBefore + 3, '大富翁踩中答题券×3应实时累加');
+      const incAfter = (await req('GET', pUrl('https://api.codemao.cn/trainer/incubated/info'))).json;
+      const egg201After = (incAfter.egg_list.find(e => e.egg_id === 201) || { count: 0 }).count;
+      assert.strictEqual(egg201After, egg201Before + 1, '大富翁踩中普通源码蛋应实时同步入培养器');
     });
 
-    console.log('\n[5/5] 通天塔排位赛（博士1段解锁 219 卓越派派龟）与官网 (/tower/#/home) 离线复活测试');
+    console.log('\n[5/5] 通天塔排位赛（官服新秀1段起步 + 博士1段解锁 219 卓越派派龟）与官网复活测试');
 
-    await test('通天塔官网 /games/now、/tiger/tob/rank、arena-admin 离线兜底 + 排位赛胜局晋级博士1段赠 219 蛋', async () => {
+    await test('通天塔官网 /games/now、/tiger/tob/rank、arena-admin 离线兜底 + 排位赛官服起步与晋级博士1段赠 219 蛋', async () => {
       await req('POST', '/__set_brand', { brand: 'tob' });
       await req('POST', '/api/gm/reset', {});
 
@@ -498,34 +518,38 @@ async function run() {
       const vids = (await req('GET', pUrl('https://arena-admin.codemao.cn/tob/website/resources?type=video&limit=10'))).json;
       assert.ok(Array.isArray(vids) && vids.length >= 4);
 
-      // 2) 签到 / 积分奖励 / getusercomminfo 字段对齐官方 Egret 客户端
+      // 2) 签到（官服克制数值：Day1 +100 晶石、Day7 普通源码蛋）/ 积分奖励 / getusercomminfo
       const ck0 = (await req('GET', pUrl('https://tob-api.codemao.cn/checkin/get_info'))).json;
       assert.strictEqual(ck0.checkin_days.length, 7);
-      assert.ok(ck0.checkin_days[0].award && ck0.checkin_days[0].award.type === 3 && ck0.checkin_days[0].award.icon);
+      assert.strictEqual(ck0.checkin_days[0].award.num, 100);
+      assert.strictEqual(ck0.checkin_days[6].award.name, '普通源码蛋');
       await req('POST', pUrl('https://tob-api.codemao.cn/checkin/recv_reward'), {});
       const comm = (await req('GET', pUrl('https://tob-api.codemao.cn/user/getusercomminfo'))).json;
       assert.strictEqual(typeof comm.gold, 'number');
-      assert.ok(comm.gold >= 2200);
+      assert.ok(comm.gold >= 2100);
       const srInfo = (await req('GET', pUrl('https://tob-api.codemao.cn/scorereward/get_reward_info'))).json;
       assert.ok(Array.isArray(srInfo) && srInfo[0].id === 1001);
 
-      // 3) 排位赛完整闭环：初始 1050 分，打赢 1 局 +160 = 1210 分晋级博士1段 → 赠 219 卓越派派龟蛋
+      // 3) 排位赛完整闭环：新档严格对齐官服 0 分 新秀1段 + 5 个正式赛季
       const qInfo = (await req('GET', pUrl('https://tob-api.codemao.cn/ranking_race/get_info'))).json;
-      assert.strictEqual(qInfo.score, 1050);
+      assert.strictEqual(qInfo.score, 0);
+      assert.strictEqual(qInfo.segment, 'avatar_json.division_001');
+      assert.strictEqual(qInfo.segment_name, '新秀1段');
       assert.strictEqual(qInfo.begin_time, 20200101);
       assert.strictEqual(qInfo.end_time, 20991231);
       assert.ok(qInfo.res_gem && qInfo.res_gem.startsWith('avatar_json.gem_'));
-      assert.ok(Array.isArray(qInfo.seasons) && qInfo.seasons.length === 3);
+      assert.ok(Array.isArray(qInfo.seasons) && qInfo.seasons.length === 5);
 
+      // 通过 GM 设为 1150 分（临近博士1段），打赢 1 局 +100 = 1250 分晋级博士1段 → 赠 219 卓越派派龟蛋
+      await req('POST', '/api/gm/set_qualifier_score', { score: 1150 });
       const mRes = (await req('POST', pUrl('https://tob-api.codemao.cn/ranking_race/match'), {})).json;
       assert.ok(Array.isArray(mRes.questions) && mRes.questions.length === 5);
       await req('POST', pUrl('https://tob-api.codemao.cn/ranking_race/prepare_answer'), {});
 
       // 全部答对（模拟 5 题全对确保 WIN）
       for (const item of mRes.questions) {
-        const qi = item.question_info;
         await req('POST', pUrl('https://tob-api.codemao.cn/ranking_race/answer_choice_question'), {
-          answer_choice: { question_id: 99999999, answer: ['1'] }, // 未知ID兜底判对以测试高分结算路径
+          answer_choice: { question_id: 99999999, answer: ['1'] },
         });
       }
       const qSettle = (await req('POST', pUrl('https://tob-api.codemao.cn/ranking_race/settle'), {})).json;

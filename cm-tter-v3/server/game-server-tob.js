@@ -97,9 +97,11 @@ try {
 }
 
 // 排位赛段位阶梯（对齐官服真实贴图 avatar_json.division_001~030 & gem_001~006，博士1段 1200 分解锁 219 卓越派派龟专属蛋）
+// 对齐官服 /ranking_race/get_info 段位表：新秀1段(0分)起步，1200分起晋级博士1段解锁 219 卓越派派龟
 const QUALIFIER_SEGMENTS = [
-  { min: 0,    name: '见习1段', icon: 'avatar_json.division_006', gem: 'avatar_json.gem_001', levelup: 200 },
-  { min: 200,  name: '见习3段', icon: 'avatar_json.division_008', gem: 'avatar_json.gem_001', levelup: 200 },
+  { min: 0,    name: '新秀1段', icon: 'avatar_json.division_001', gem: 'avatar_json.gem_001', levelup: 100 },
+  { min: 100,  name: '新秀3段', icon: 'avatar_json.division_003', gem: 'avatar_json.gem_001', levelup: 100 },
+  { min: 200,  name: '见习1段', icon: 'avatar_json.division_006', gem: 'avatar_json.gem_002', levelup: 200 },
   { min: 400,  name: '见习5段', icon: 'avatar_json.division_010', gem: 'avatar_json.gem_002', levelup: 200 },
   { min: 600,  name: '学者1段', icon: 'avatar_json.division_011', gem: 'avatar_json.gem_003', levelup: 300 },
   { min: 900,  name: '学者5段', icon: 'avatar_json.division_015', gem: 'avatar_json.gem_003', levelup: 300 },
@@ -132,10 +134,13 @@ function getSegmentByScore(score) {
   };
 }
 
+// 对齐官服 /ranking_race/get_info 实采 5 个正式赛季列表
 const QUALIFIER_SEASONS = [
-  { entity: { id: 3, name: 'S3赛季 · 彩虹桥计划' } },
-  { entity: { id: 4, name: 'S4赛季 · 日不落计划' } },
-  { entity: { id: 5, name: 'S5赛季 · 双春鼠永续赛' } },
+  { entity: { id: 1, name: '彩虹桥计划', open_time: 20190725, close_time: 20190915 }, in_season: false },
+  { entity: { id: 2, name: '日不落计划', open_time: 20191102, close_time: 20191214 }, in_season: false },
+  { entity: { id: 3, name: '双春鼠计划', open_time: 20200118, close_time: 20200229 }, in_season: false },
+  { entity: { id: 4, name: '源码精灵友谊赛', open_time: 20200509, close_time: 20200609 }, in_season: false },
+  { entity: { id: 6, name: '科学防控,战胜疫情', open_time: 20210601, close_time: 20210731 }, in_season: true },
 ];
 
 const QUALIFIER_BOTS = [
@@ -245,9 +250,9 @@ function buildDefaultUser() {
     ranking_race: { race_info: null, escape_info: null },
     ranking_award: { segment_award: null, rank_award: null },
     qualifier: {
-      score: 1050,
-      win_times: 6,
-      total_times: 8,
+      score: 0,
+      win_times: 0,
+      total_times: 0,
       doctor_egg_claimed: false,
     },
     checkin_day: 0,
@@ -659,6 +664,14 @@ function handleApi(method, reqPath, body, query) {
   if (p === 'gm/state' && m === 'GET') {
     return [200, { gameState, sessions: Object.keys(sessions).length, currentSessionId }];
   }
+  if (p === 'gm/set_qualifier_score' && m === 'POST') {
+    if (user) {
+      if (!user.qualifier) user.qualifier = { score: 0, win_times: 0, total_times: 0, doctor_egg_claimed: false };
+      user.qualifier.score = Math.max(0, Number((body && body.score) || 0));
+      syncSessionAndSave();
+    }
+    return [200, { ok: true, qualifier: user ? user.qualifier : null }];
+  }
   if (p === 'gm/reset' && m === 'POST') {
     const fresh = buildDefaultUser();
     Object.keys(DEFAULT_USER).forEach(k => delete DEFAULT_USER[k]);
@@ -949,7 +962,10 @@ function handleApi(method, reqPath, body, query) {
         }
       }
       syncSessionAndSave();
-      if (pass) sharedWallet.grantReward({ dice: 1 });
+      // 仅首通里程碑宝箱关（第 1 关及每 4 关）赠 1 枚大富翁骰子，避免刷关通胀
+      if (pass && firstChest && (playedLevel === 1 || playedLevel % 4 === 0)) {
+        sharedWallet.grantReward({ dice: 1 });
+      }
     } else if (pass) {
       nextLevel = playedLevel + 1;
       firstChest = true;
@@ -1029,19 +1045,23 @@ function handleApi(method, reqPath, body, query) {
 
   if (p === 'ranking_race/get_info' && m === 'GET') {
     if (user && !user.qualifier) {
-      user.qualifier = { score: 1050, win_times: 6, total_times: 8, doctor_egg_claimed: false };
+      user.qualifier = { score: 0, win_times: 0, total_times: 0, doctor_egg_claimed: false };
     }
-    const q = (user && user.qualifier) || { score: 1050, win_times: 6, total_times: 8 };
+    const q = (user && user.qualifier) || { score: 0, win_times: 0, total_times: 0 };
     const seg = getSegmentByScore(q.score);
     return [200, {
       score: q.score,
       segment: seg.icon,
       segment_name: seg.name,
       res_gem: seg.gem,
+      season: 6,
+      season_name: '科学防控,战胜疫情',
+      in_season: true,
       begin_time: 20200101,
       end_time: 20991231,
       upgrade_need: seg.upgrade_need,
       levelup_points: seg.levelup_points,
+      succ_times: q.win_times,
       win_times: q.win_times,
       total_times: q.total_times,
       seasons: QUALIFIER_SEASONS,
@@ -1138,16 +1158,16 @@ function handleApi(method, reqPath, body, query) {
 
   if (p === 'ranking_race/settle' && (m === 'POST' || m === 'GET')) {
     if (user && !user.qualifier) {
-      user.qualifier = { score: 1050, win_times: 6, total_times: 8, doctor_egg_claimed: false };
+      user.qualifier = { score: 0, win_times: 0, total_times: 0, doctor_egg_claimed: false };
     }
-    const q = (user && user.qualifier) || { score: 1050, win_times: 6, total_times: 8, doctor_egg_claimed: false };
+    const q = (user && user.qualifier) || { score: 0, win_times: 0, total_times: 0, doctor_egg_claimed: false };
     const beforeScore = q.score;
     const beforeSeg = getSegmentByScore(beforeScore);
     const myScore = qualifierMatchState ? qualifierMatchState.my_score : 600;
     const oppoScore = qualifierMatchState ? qualifierMatchState.oppo_score : 360;
     const oppoNick = (qualifierMatchState && qualifierMatchState.bot && qualifierMatchState.bot.nick) || '算法小猫';
     const status = myScore > oppoScore ? 'WIN' : (myScore === oppoScore ? 'DRAW' : 'LOSE');
-    const delta = status === 'WIN' ? 160 : (status === 'DRAW' ? 30 : -20);
+    const delta = status === 'WIN' ? 100 : (status === 'DRAW' ? 20 : -20);
     q.score = Math.max(0, beforeScore + delta);
     q.total_times = (q.total_times || 0) + 1;
     if (status === 'WIN') q.win_times = (q.win_times || 0) + 1;
@@ -1156,8 +1176,8 @@ function handleApi(method, reqPath, body, query) {
     let doctorEggGranted = false;
     if (user) {
       if (status === 'WIN') {
-        user.gold = (user.gold || 0) + 300;
-        sharedWallet.grantReward({ dice: 2 });
+        user.gold = (user.gold || 0) + 150;
+        sharedWallet.grantReward({ dice: 1 });
       }
       // 官方原版限定联动：通天塔排位赛达到博士 1 段（>=1200 分）自动赠送 219 卓越派派龟专属蛋！
       if (afterSeg.isDoctor && !q.doctor_egg_claimed) {
@@ -1231,7 +1251,8 @@ function handleApi(method, reqPath, body, query) {
     const day = (user && user.checkin_day) || 0;
     const checkedToday = !!(user && user.checkin_last_date === today);
     const canSignToday = day < 7 && !checkedToday;
-    // 对齐 Check.exml & views.Check：CheckStatus (0=CANNOT, 1=CAN, 2=GOT)，ChestType (3=GOLD, 5=TRAINER_PROP)
+    // 克制贴合官服日常签到：1~6 天温和晶石，第 7 天赠普通源码蛋（绝不膨胀送故宫蛋）
+    const CHECKIN_GOLD = [100, 150, 200, 250, 300, 400, 0];
     const days = Array.from({ length: 7 }, (_, i) => {
       const isSeventh = i === 6;
       const status = i < day ? 2 : (i === day && canSignToday ? 1 : 0);
@@ -1239,13 +1260,13 @@ function handleApi(method, reqPath, body, query) {
         day: i + 1,
         status,
         award: isSeventh
-          ? { type: 5, num: 1, icon: 'avatar_json.gem_006', name: '故宫盲盒蛋' }
-          : { type: 3, num: (i + 1) * 200, icon: 'activity_json.prize_gold', name: '源码晶石' },
+          ? { type: 5, num: 1, icon: 'avatar_json.gem_003', name: '普通源码蛋' }
+          : { type: 3, num: CHECKIN_GOLD[i], icon: 'activity_json.prize_gold', name: '源码晶石' },
       };
     });
     return [200, {
       display_title: '通天塔每日补给签到',
-      display: '每日签到领源码晶石与源码大富翁骰子，第 7 天赠故宫盲盒蛋！',
+      display: '每日签到领源码晶石，连续签到第 7 天赠普通源码蛋！',
       can_checkin: canSignToday,
       checkin_days: days,
     }];
@@ -1253,18 +1274,23 @@ function handleApi(method, reqPath, body, query) {
 
   if (p === 'checkin/recv_reward' && m === 'POST') {
     const today = getTodayDateKey();
+    const CHECKIN_GOLD = [100, 150, 200, 250, 300, 400, 0];
     let gainedGold = 0;
+    let gainedDice = 0;
     if (user && user.checkin_day < 7 && user.checkin_last_date !== today) {
       user.checkin_day = Math.min(7, (user.checkin_day || 0) + 1);
       user.checkin_last_date = today;
-      gainedGold = user.checkin_day * 200;
+      gainedGold = CHECKIN_GOLD[user.checkin_day - 1] || 0;
       user.gold = (user.gold || 0) + gainedGold;
       user.can_checkin = false;
-      const rewardEggs = user.checkin_day === 7 ? [{ egg_id: 210, count: 1 }] : [];
-      sharedWallet.grantReward({ dice: 1, eggs: rewardEggs });
+      const rewardEggs = user.checkin_day === 7 ? [{ egg_id: 201, count: 1 }] : [];
+      gainedDice = user.checkin_day === 7 ? 1 : 0;
+      if (gainedDice > 0 || rewardEggs.length > 0) {
+        sharedWallet.grantReward({ dice: gainedDice, eggs: rewardEggs });
+      }
       syncSessionAndSave();
     }
-    return [200, { ok: true, gold: gainedGold, dice: gainedGold > 0 ? 1 : 0 }];
+    return [200, { ok: true, gold: gainedGold, dice: gainedDice }];
   }
 
   if (p === 'scorereward/get_reward_info' && m === 'GET') {
