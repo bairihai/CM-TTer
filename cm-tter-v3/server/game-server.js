@@ -735,13 +735,25 @@ function grantRewards(user, rewards) {
   }
 }
 
+function getElfLineKey(elfId) {
+  const id = Number(elfId) || 0;
+  return id < 9000 ? Math.floor(id / 10) : id;
+}
+
+function findOwnedSameLineElf(user, elfId) {
+  const key = getElfLineKey(elfId);
+  if (!key || !user || !Array.isArray(user.elfs)) return null;
+  return user.elfs.find(e => getElfLineKey(e.elf_id) === key) || null;
+}
+
 function grantElf(user, elfId, groupIdOverride) {
   const id = Number(elfId);
   const now = Math.floor(Date.now() / 1000);
   if (!id) return now;
 
   if (!Array.isArray(user.elfs)) user.elfs = [];
-  if (!user.elfs.some(e => e.elf_id === id)) {
+  // 严格按进化链去重：同一进化链（如 3251/3252/3253）不再重复塞入新个体，杜绝「母子牛」再生
+  if (!user.elfs.some(e => e.elf_id === id) && !findOwnedSameLineElf(user, id)) {
     user.elfs.push({ adventure: false, elf_id: id, exp: 0, fatigue_secs: 0, level: 1 });
   }
 
@@ -1016,8 +1028,16 @@ function handleApi(method, reqPath, body, query) {
     user.handbook = [...groups.values()].sort((a, b) => a.handbook_id - b.handbook_id);
     user.handbook_show_ids = elfRoster.map(e => String(e.id));
     if (!Array.isArray(user.elfs)) user.elfs = [];
+    // 每条进化链仅按最高阶补入 1 只（已有同链则不重复塞入，避免三代同堂）
+    const maxByLine = new Map();
     for (const e of elfRoster) {
-      if (!user.elfs.some(x => x.elf_id === e.id)) {
+      const key = getElfLineKey(e.id);
+      if (!maxByLine.has(key) || e.id > maxByLine.get(key).id) {
+        maxByLine.set(key, e);
+      }
+    }
+    for (const e of maxByLine.values()) {
+      if (!findOwnedSameLineElf(user, e.id)) {
         user.elfs.push({ adventure: false, elf_id: e.id, exp: 0, fatigue_secs: 0, level: 1 });
       }
     }
@@ -1197,12 +1217,28 @@ function handleApi(method, reqPath, body, query) {
         addRewardItem(user, itemId, -count);
       }
     }
-    // 升级拥有列表和首页展示列表中的 elf_id
-    for (const arr of [user.elfs, user.show_elfs]) {
-      if (!Array.isArray(arr)) continue;
-      for (const e of arr) {
-        if (e.elf_id === elfId) e.elf_id = nextId;
+    // 升级拥有列表和首页展示列表中的 elf_id（若历史存档已并存 nextId 则安全合并去重，防出现双胞胎同 ID）
+    if (Array.isArray(user.elfs)) {
+      const existingNext = user.elfs.find(e => e.elf_id === nextId);
+      const evolving = user.elfs.find(e => e.elf_id === elfId);
+      if (evolving && existingNext && evolving !== existingNext) {
+        if ((evolving.exp || 0) > (existingNext.exp || 0)) {
+          existingNext.exp = evolving.exp;
+          existingNext.level = evolving.level;
+        }
+        user.elfs = user.elfs.filter(e => e !== evolving);
+      } else if (evolving) {
+        evolving.elf_id = nextId;
       }
+    }
+    if (Array.isArray(user.show_elfs)) {
+      const seenShow = new Set();
+      user.show_elfs = user.show_elfs.filter(e => {
+        if (e.elf_id === elfId) e.elf_id = nextId;
+        if (seenShow.has(e.elf_id)) return false;
+        seenShow.add(e.elf_id);
+        return true;
+      });
     }
     if (user.answer_elf === elfId) user.answer_elf = nextId;
     const getTime = grantElf(user, nextId);
@@ -1808,8 +1844,16 @@ function handleApi(method, reqPath, body, query) {
     grantRewards(user, pack.rewards || []);
     const rewardElfs = [];
     for (const eid of (pack.reward_elfs || [])) {
-      const t = grantElf(user, eid);
-      rewardElfs.push({ elf_id: eid, get_time: t });
+      const sameLine = findOwnedSameLineElf(user, eid);
+      if (sameLine) {
+        // 已有同进化链精灵则折算为经验/金币，不再塞第二只
+        const maxLv = getExpTable()[getExpTable().length - 1].level;
+        if ((sameLine.level || 1) < maxLv) addElfExp(user, sameLine.elf_id, 300);
+        else addRewardItem(user, 800, 300);
+      } else {
+        const t = grantElf(user, eid);
+        rewardElfs.push({ elf_id: eid, get_time: t });
+      }
     }
     syncSessionAndSave();
     return [200, { rewards: pack.rewards || [], reward_elfs: rewardElfs }];

@@ -337,6 +337,14 @@ async function run() {
       const full = await req('POST', '/api/gm/handbook_full', {});
       assert.strictEqual(full.json.ok, true);
       assert.ok(full.json.elves >= 100);
+      // 校验一键全图鉴后背包每条进化链严格仅 1 只（不再出现同链 1/2/3 阶并存）
+      const fullElfs = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/elfs'))).json;
+      const lineSet = new Set();
+      for (const e of fullElfs) {
+        const key = e.elf_id < 9000 ? Math.floor(e.elf_id / 10) : e.elf_id;
+        assert.ok(!lineSet.has(key), `背包不应出现同进化链重复精灵: ${e.elf_id}`);
+        lineSet.add(key);
+      }
     });
 
     console.log('\n[2/2] 通天塔 (tob) 私服与本地 Python 沙箱判题测试');
