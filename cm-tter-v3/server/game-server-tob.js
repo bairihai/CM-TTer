@@ -686,12 +686,14 @@ function handleApi(method, reqPath, body, query) {
     return [200, { ok: true }];
   }
 
+  // ---- 每次业务请求前先同步共享钱包，防双窗口交叉操作时旧内存态写盘覆盖大富翁/源码精灵新奖励 ----
+  if (user) sharedWallet.pullIntoUser(user, 'tob');
+
   // ---- 用户信息与换装持久化 ----
   if (p === 'user/getuserinfo' && m === 'GET') {
     return [200, user || buildDefaultUser()];
   }
   if (p === 'user/getusercomminfo' && m === 'GET') {
-    if (user) sharedWallet.pullIntoUser(user, 'tob');
     const u = user || buildDefaultUser();
     return [200, {
       user_id: u.user_id || 1000001,

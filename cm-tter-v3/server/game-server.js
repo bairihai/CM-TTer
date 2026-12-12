@@ -369,6 +369,7 @@ function buildDefaultUser() {
     shows_furniture: [7011, 7012, 7013, 7014, 7015, 7016, 7017, 7018],
     furniture_owned: [7011, 7012, 7013, 7014, 7015, 7016, 7017, 7018],
     furniture_drawings: [7021, 7022, 7023, 7024],
+    furniture_unlocked: [],
     blocks: [
       { block_id: 100, num: 20 },
       { block_id: 101, num: 80 },
@@ -450,6 +451,11 @@ function ensureUserIntegrity(user) {
   if (!Array.isArray(user.shows_furniture)) user.shows_furniture = base.shows_furniture;
   if (!Array.isArray(user.furniture_owned)) user.furniture_owned = user.shows_furniture.slice();
   if (!Array.isArray(user.furniture_drawings)) user.furniture_drawings = base.furniture_drawings;
+  if (!Array.isArray(user.furniture_unlocked)) user.furniture_unlocked = [];
+  // 清理历史误塞入 blocks 的晶石 ID(800) / 图纸 ID(6xxx) / 答题券 ID(301)
+  if (Array.isArray(user.blocks)) {
+    user.blocks = user.blocks.filter(b => b && b.block_id !== 800 && b.block_id !== 301 && !(b.block_id >= 6000 && b.block_id < 7000));
+  }
   if (!user.store || !user.store.item_store) user.store = buildDefaultStore();
   if (!Array.isArray(user.sign_records) || user.sign_records.length !== 7) user.sign_records = buildDefaultSignRecords();
   if (!Array.isArray(user.mails)) user.mails = JSON.parse(JSON.stringify(DEFAULT_MAILS));
@@ -672,6 +678,12 @@ function addRewardItem(user, itemId, num) {
     return;
   }
 
+  // 答题券（301）进 answer_ticket
+  if (id === 301) {
+    user.answer_ticket = Math.max(0, (Number(user.answer_ticket) || 0) + delta);
+    return;
+  }
+
   // 源码蛋（201-219）进培养器 egg_list
   if (id >= 201 && id <= 219) {
     if (!user.incubated) user.incubated = { incubated_egg_id: 0, remain_seconds: 0, acceTimes: 0, shared: 0, egg_list: [] };
@@ -679,6 +691,20 @@ function addRewardItem(user, itemId, num) {
     const egg = user.incubated.egg_list.find(e => e.egg_id === id);
     if (egg) egg.count = Math.max(0, (egg.count || 0) + delta);
     else if (delta > 0) user.incubated.egg_list.push({ egg_id: id, count: delta });
+    return;
+  }
+
+  // 家具图纸（6000-6999）映射为家具 ID(7xxx) 进 furniture_drawings（待激活）
+  if (id >= 6000 && id < 7000) {
+    if (delta > 0) {
+      const fid = id + 1000;
+      if (!Array.isArray(user.furniture_owned)) user.furniture_owned = [];
+      if (!Array.isArray(user.furniture_unlocked)) user.furniture_unlocked = [];
+      if (!Array.isArray(user.furniture_drawings)) user.furniture_drawings = [];
+      if (!user.furniture_owned.includes(fid) && !user.furniture_unlocked.includes(fid) && !user.furniture_drawings.includes(fid)) {
+        user.furniture_drawings.push(fid);
+      }
+    }
     return;
   }
 
@@ -1029,15 +1055,21 @@ function handleApi(method, reqPath, body, query) {
     if (!user) return [200, { ok: false }];
     const allIds = (gameData.furniture || []).map(f => f.id);
     user.furniture_owned = Array.from(new Set((user.furniture_owned || []).concat(allIds)));
+    user.furniture_drawings = [];
+    user.furniture_unlocked = [];
     syncSessionAndSave();
     return [200, { ok: true, count: user.furniture_owned.length }];
   }
 
   // ==================== 基础用户信息 ====================
   const user = gameState.user;
+  // 每次业务请求前先同步共享钱包（大富翁/通天塔的晶石、源码蛋与 pending_items），
+  // 彻底避免双窗口交叉操作时旧内存态写盘倒灌覆盖新奖励
+  if (user && sharedWallet.pullIntoUser(user, 'trainer')) {
+    syncSessionAndSave();
+  }
 
   if (p === 'trainer/user/get_info') {
-    if (user && sharedWallet.pullIntoUser(user, 'trainer')) syncSessionAndSave();
     return [200, user || {}];
   }
   if (p === 'trainer/user/redpoint') {
@@ -1534,30 +1566,41 @@ function handleApi(method, reqPath, body, query) {
 
   // ==================== 家具系统（列表 / 展示 / 图纸 / 合成 / 摆放） ====================
 
-  // GET /trainer/furniture — 全部 40 件家具状态
+  // GET /trainer/furniture — 严格对齐官服 trainer_furniture.json（仅返回 32 件可制作家具，含 drawing_id 与 need_props）
   // 状态码（与前端 STATE_OF_FURNITURE_ITEM 一致）：
-  //   1=DID_NOT_CLICK(有图纸未激活), 2=MAKABLE(可合成), 3=NOT_ENOUGH_MATERIAL(材料不足),
-  //   4=ALREADY_GOT_FURNITURE(已拥有), 5=DONT_GET_PAPER(无图纸)
+  //   1=DID_NOT_CLICK(已获图纸未点击激活), 2=MAKABLE(已激活且材料足够),
+  //   3=NOT_ENOUGH_MATERIAL(已激活但材料不足), 4=ALREADY_GOT_FURNITURE(已拥有), 5=DONT_GET_PAPER(未获得图纸)
   if (p === 'trainer/furniture' && m === 'GET') {
     if (!user) return [200, []];
-    if (sharedWallet.pullIntoUser(user, 'trainer')) syncSessionAndSave();
     const owned = new Set(user.furniture_owned || []);
     const drawings = new Set(user.furniture_drawings || []);
-    const list = (gameData.furniture || []).map(f => {
+    const unlocked = new Set(user.furniture_unlocked || []);
+    const craftable = (gameData.furniture || []).filter(f => Array.isArray(f.needItems) && f.needItems.length > 0);
+    const list = craftable.map(f => {
+      const drawingItem = f.needItems.find(ni => ni.id >= 6000 && ni.id < 7000);
+      const drawingId = drawingItem ? drawingItem.id : (f.id - 1000);
+      const materialItems = f.needItems.filter(ni => !(ni.id >= 6000 && ni.id < 7000));
+      const needProps = materialItems.map(ni => ({
+        prop_id: ni.id,
+        need_num: ni.num,
+        had_num: getBlockCount(user, ni.id),
+      }));
       let status = 5;
       if (owned.has(f.id)) {
         status = 4;
       } else if (drawings.has(f.id)) {
         status = 1;
-      } else {
-        // 默认放开全部基础与主题家具可制作（看材料是否足够）
-        const enough = (f.needItems || []).every(ni => getBlockCount(user, ni.id) >= ni.num);
+      } else if (unlocked.has(f.id)) {
+        const enough = needProps.every(np => np.had_num >= np.need_num);
         status = enough ? 2 : 3;
+      } else {
+        status = 5;
       }
       return {
         furniture_id: f.id,
+        drawing_id: drawingId,
         status,
-        need_items: f.needItems || [],
+        need_props: needProps,
       };
     });
     return [200, list];
@@ -1574,8 +1617,15 @@ function handleApi(method, reqPath, body, query) {
   if (p === 'trainer/furniture/drawing/use' && m === 'POST') {
     if (user && body && body.id) {
       const fid = Number(body.id);
-      user.furniture_drawings = (user.furniture_drawings || []).filter(x => x !== fid);
-      syncSessionAndSave();
+      if (!Array.isArray(user.furniture_unlocked)) user.furniture_unlocked = [];
+      if (!Array.isArray(user.furniture_drawings)) user.furniture_drawings = [];
+      if (user.furniture_drawings.includes(fid)) {
+        user.furniture_drawings = user.furniture_drawings.filter(x => x !== fid);
+        if (!user.furniture_unlocked.includes(fid) && !(user.furniture_owned || []).includes(fid)) {
+          user.furniture_unlocked.push(fid);
+        }
+        syncSessionAndSave();
+      }
     }
     return [200, 1];
   }
@@ -1584,15 +1634,23 @@ function handleApi(method, reqPath, body, query) {
     if (user && body && body.id) {
       const fid = Number(body.id);
       const spec = (gameData.furniture || []).find(f => f.id === fid);
-      if (spec && Array.isArray(spec.needItems)) {
-        for (const ni of spec.needItems) {
-          if (getBlockCount(user, ni.id) >= ni.num) {
-            addRewardItem(user, ni.id, -ni.num);
-          }
-        }
+      const isOwned = (user.furniture_owned || []).includes(fid);
+      const hasPaper = (user.furniture_unlocked || []).includes(fid) || (user.furniture_drawings || []).includes(fid);
+      if (!spec || isOwned) return [200, 1];
+      if (!hasPaper) {
+        return [400, { error_code: '500060501', error_message: '未获得该家具图纸' }];
+      }
+      const materialItems = (spec.needItems || []).filter(ni => !(ni.id >= 6000 && ni.id < 7000));
+      const enough = materialItems.every(ni => getBlockCount(user, ni.id) >= ni.num);
+      if (!enough) {
+        return [400, { error_code: '500060502', error_message: '合成所需积木材料不足' }];
+      }
+      for (const ni of materialItems) {
+        addRewardItem(user, ni.id, -ni.num);
       }
       if (user.furniture_owned.indexOf(fid) < 0) user.furniture_owned.push(fid);
       user.furniture_drawings = (user.furniture_drawings || []).filter(x => x !== fid);
+      user.furniture_unlocked = (user.furniture_unlocked || []).filter(x => x !== fid);
       syncSessionAndSave();
     }
     return [200, 1];

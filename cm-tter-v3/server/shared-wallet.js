@@ -126,7 +126,9 @@ function pullIntoUser(user, brand) {
   if (brand === 'trainer' && Array.isArray(w.pending_items) && w.pending_items.length > 0) {
     if (!Array.isArray(user.blocks)) user.blocks = [];
     if (!Array.isArray(user.furniture_drawings)) user.furniture_drawings = [];
+    if (!Array.isArray(user.furniture_unlocked)) user.furniture_unlocked = [];
     const ownedFurniture = new Set(user.furniture_owned || []);
+    const unlockedFurniture = new Set(user.furniture_unlocked || []);
     for (const it of w.pending_items) {
       if (!it || !it.kind) continue;
       const cnt = Math.max(1, Number(it.count) || 1);
@@ -140,8 +142,9 @@ function pullIntoUser(user, brand) {
         user.answer_ticket = Math.max(0, Number(user.answer_ticket) || 0) + cnt;
         absorbed = true;
       } else if (it.kind === 'drawing' && it.id) {
-        const fid = Number(it.id);
-        if (!ownedFurniture.has(fid) && !user.furniture_drawings.includes(fid)) {
+        let fid = Number(it.id);
+        if (fid >= 6000 && fid < 7000) fid += 1000;
+        if (!ownedFurniture.has(fid) && !unlockedFurniture.has(fid) && !user.furniture_drawings.includes(fid)) {
           user.furniture_drawings.push(fid);
         }
         absorbed = true;

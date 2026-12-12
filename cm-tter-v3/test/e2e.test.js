@@ -206,15 +206,45 @@ async function run() {
       assert.ok(second211.repeat_elf && second211.repeat_elf.repeat_elf_id === 9012);
     });
 
-    await test('家具系统：列表 / 用图纸 / 合成 / 摆放 / GM全解锁', async () => {
+    await test('家具系统：32件官服 need_props 格式 / 5态图纸流转 / 材料校验合成 / 摆放 / GM全解锁', async () => {
       const fl = await req('GET', pUrl('https://api.codemao.cn/trainer/furniture'));
-      assert.strictEqual(fl.json.length, 40);
+      assert.strictEqual(fl.json.length, 32, '应与官服一致仅返回 32 件可制作家具（不含初始 7011-7018）');
+      const f7021 = fl.json.find(x => x.furniture_id === 7021);
+      const f7045 = fl.json.find(x => x.furniture_id === 7045);
+      assert.ok(f7021 && f7021.drawing_id === 6021 && Array.isArray(f7021.need_props) && f7021.need_props.length === 3);
+      assert.ok(typeof f7021.need_props[0].prop_id === 'number' && typeof f7021.need_props[0].need_num === 'number' && typeof f7021.need_props[0].had_num === 'number');
+      assert.strictEqual(f7021.status, 1, '默认拥有的 7021 图纸初始应为 status=1 (DID_NOT_CLICK)');
+      assert.strictEqual(f7045.status, 5, '未获图纸的 7045 星期五应为 status=5 (DONT_GET_PAPER)');
+
+      // 未获图纸时不可合成
+      const badNoPaper = await req('POST', pUrl('https://api.codemao.cn/trainer/furniture/compose'), { id: 7045 });
+      assert.strictEqual(badNoPaper.status, 400);
+
+      // 使用 7021 图纸激活：状态从 1 → 3（初始积木不足 140/100/100）
       await req('POST', pUrl('https://api.codemao.cn/trainer/furniture/drawing/use'), { id: 7021 });
-      await req('POST', pUrl('https://api.codemao.cn/trainer/furniture/compose'), { id: 7021 });
+      const flAfterUse = (await req('GET', pUrl('https://api.codemao.cn/trainer/furniture'))).json;
+      assert.strictEqual(flAfterUse.find(x => x.furniture_id === 7021).status, 3, '激活图纸后材料不足应为 status=3');
+
+      // 补足 7021 所需 3 种积木（111/107/104）后变为 status=2 并可合成
+      await req('POST', '/api/gm/set', {
+        user: {
+          blocks: [
+            { block_id: 111, num: 200 },
+            { block_id: 107, num: 200 },
+            { block_id: 104, num: 200 },
+          ],
+        },
+      });
+      const flMakable = (await req('GET', pUrl('https://api.codemao.cn/trainer/furniture'))).json;
+      assert.strictEqual(flMakable.find(x => x.furniture_id === 7021).status, 2, '积木足够后应为 status=2 (MAKABLE)');
+      const compRes = await req('POST', pUrl('https://api.codemao.cn/trainer/furniture/compose'), { id: 7021 });
+      assert.strictEqual(compRes.status, 200);
       await req('POST', pUrl('https://api.codemao.cn/trainer/furniture/choose'), { old_id: 7011, new_id: 7021 });
       const fsRes = (await req('GET', pUrl('https://api.codemao.cn/trainer/furniture/shows'))).json;
       assert.ok(fsRes.all_had_furniture.includes(7021));
       assert.ok(fsRes.shows_furniture.includes(7021));
+      const flOwned = (await req('GET', pUrl('https://api.codemao.cn/trainer/furniture'))).json;
+      assert.strictEqual(flOwned.find(x => x.furniture_id === 7021).status, 4, '合成后应为 status=4 (ALREADY_GOT_FURNITURE)');
       const allF = await req('POST', '/api/gm/unlock_all_furniture', {});
       assert.strictEqual(allF.json.count, 40);
     });
@@ -485,6 +515,25 @@ async function run() {
       const roll3 = (await req('PATCH', '/v2/activity-chess/dices/users/roll', { point: 2 })).json;
       assert.strictEqual(roll3.data.boardIndex, 4);
       assert.strictEqual(roll3.data.gift.itemId, 201);
+
+      // 4) 补 2 个骰子：掷 1 点踩中 #05 源码晶石 ×1000（验证双窗口并发写盘不会倒灌吞晶石）
+      //    再掷 3 点踩中 #08 星期五家具图纸 (7045) → 源码精灵家具页立刻变为 status=1 待激活
+      await req('POST', '/api/monopoly/grant_dice', { amount: 2 });
+      const goldBeforeRoll = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/get_info'))).json.gold;
+      const roll4 = (await req('PATCH', '/v2/activity-chess/dices/users/roll', { point: 1 })).json;
+      assert.strictEqual(roll4.data.boardIndex, 5);
+      assert.strictEqual(roll4.data.gift.itemId, 800);
+      // 不先调 get_info，直接在源码精灵触发写操作（摸精灵），验证不会把旧金币倒灌覆盖大富翁刚发的 +1000
+      await req('POST', pUrl('https://api.codemao.cn/trainer/interact'), { elf_id: 1021 });
+      const goldAfterInteract = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/get_info'))).json.gold;
+      assert.ok(goldAfterInteract >= goldBeforeRoll + 1000, '源码精灵写盘不得倒灌覆盖大富翁刚发放的晶石');
+
+      const roll5 = (await req('PATCH', '/v2/activity-chess/dices/users/roll', { point: 3 })).json;
+      assert.strictEqual(roll5.data.boardIndex, 8);
+      assert.strictEqual(roll5.data.gift.itemId, 7045);
+      const furnAfterRoll = (await req('GET', pUrl('https://api.codemao.cn/trainer/furniture'))).json;
+      const fFriday = furnAfterRoll.find(x => x.furniture_id === 7045);
+      assert.ok(fFriday && fFriday.status === 1 && fFriday.need_props.length === 3, '大富翁踩中星期五图纸后家具页应立刻变为 status=1 且附带 3 个 need_props');
 
       // 查询月度奖品记录
       const rec = (await req('GET', '/v2/activity-chess/gift-records/monthly?page=1&limit=5')).json;
