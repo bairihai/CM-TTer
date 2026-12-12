@@ -374,6 +374,8 @@ function buildDefaultUser() {
     friends: JSON.parse(JSON.stringify(DEFAULT_NPC_FRIENDS)),
     redeemed_codes: [],
     paintings_starred: [],
+    answer_ticket: 99,
+    answer_free_date: getTodayDateKey(),
     answer_integrals: [
       { free_chance: true,  type: 1, integral: 0,  reward_integral_line: 0,  tower_id: 1, tower_level: 1 },
       { free_chance: true,  type: 2, integral: 0,  reward_integral_line: 0,  tower_id: 1, tower_level: 1 },
@@ -412,7 +414,29 @@ function ensureUserIntegrity(user) {
   if (!Array.isArray(user.friends) || !user.friends.length) user.friends = JSON.parse(JSON.stringify(DEFAULT_NPC_FRIENDS));
   if (!Array.isArray(user.redeemed_codes)) user.redeemed_codes = [];
   if (!Array.isArray(user.paintings_starred)) user.paintings_starred = [];
+  if (typeof user.answer_ticket !== 'number' || !Number.isFinite(user.answer_ticket)) user.answer_ticket = 99;
+  if (typeof user.answer_free_date !== 'string' || !user.answer_free_date) user.answer_free_date = getTodayDateKey();
   if (!Array.isArray(user.answer_integrals) || user.answer_integrals.length !== 6) user.answer_integrals = base.answer_integrals;
+}
+
+function getTodayDateKey() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function refreshDailyAnswerChances(user) {
+  if (!user) return;
+  const today = getTodayDateKey();
+  if (user.answer_free_date !== today) {
+    user.answer_free_date = today;
+    if (Array.isArray(user.answer_integrals)) {
+      for (const t of user.answer_integrals) t.free_chance = true;
+    }
+    syncSessionAndSave();
+  }
 }
 
 function loadSave() {
@@ -1661,20 +1685,45 @@ function handleApi(method, reqPath, body, query) {
   // ==================== 每日答题系统（真实经验升级 + 奖励入包） ====================
 
   if (p === 'trainer/answer/day/integral' && m === 'GET') {
+    if (user) refreshDailyAnswerChances(user);
     const integrals = (user && Array.isArray(user.answer_integrals))
       ? JSON.parse(JSON.stringify(user.answer_integrals))
       : buildDefaultUser().answer_integrals;
+    const ticketCount = (user && typeof user.answer_ticket === 'number')
+      ? user.answer_ticket
+      : answerState.ticket;
     return [200, {
-      answer_ticket: answerState.ticket,
+      answer_ticket: ticketCount,
       integrals,
     }];
   }
 
   if (p === 'trainer/answer/day' && m === 'GET') {
     const config = questionBank.config || {};
-    if (answerState.ticket > 0) answerState.ticket--;
+    const answerType = Number(q.answer_type || 1);
+    if (user) {
+      refreshDailyAnswerChances(user);
+      const tower = Array.isArray(user.answer_integrals)
+        ? user.answer_integrals.find(x => x.type === answerType)
+        : null;
+      if (tower && tower.free_chance) {
+        // 优先消耗该塔今日唯一一次免费答题机会，不扣答题券
+        tower.free_chance = false;
+        syncSessionAndSave();
+      } else {
+        const curTicket = typeof user.answer_ticket === 'number' ? user.answer_ticket : answerState.ticket;
+        if (curTicket <= 0) {
+          return [400, { error_code: 'NO_ANSWER_TICKET', error_message: '今日免费次数已用完且答题券不足' }];
+        }
+        user.answer_ticket = curTicket - 1;
+        answerState.ticket = user.answer_ticket;
+        syncSessionAndSave();
+      }
+    } else if (answerState.ticket > 0) {
+      answerState.ticket--;
+    }
     const n = config.questions_per_round || 5;
-    answerState.answer_type = Number(q.answer_type || 1);
+    answerState.answer_type = answerType;
     answerState.currentQuestions = pickRandomQuestions(n, answerState.answer_type);
     answerState.record_id = Math.floor(Math.random() * 90000000) + 10000000;
     answerState.currentIndex = 0;

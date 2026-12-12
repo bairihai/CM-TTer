@@ -209,8 +209,15 @@ async function run() {
         for (const q of (lb.questions || [])) ansMap.set(q.id, q.correct_submit_id);
       }
       assert.ok(qBank.questions.length >= 20);
+      // 验证免费答题机会先消耗（不扣券），第二次开答才扣 1 张答题券
+      const beforeInt = (await req('GET', pUrl('https://api.codemao.cn/trainer/answer/day/integral'))).json;
+      const beforeTower1 = beforeInt.integrals.find(t => t.type === 1);
+      assert.strictEqual(beforeTower1.free_chance, true);
       const day = await req('GET', pUrl('https://api.codemao.cn/trainer/answer/day?answer_type=1'));
       assert.strictEqual(day.json.questions.length, 5);
+      const afterFreeInt = (await req('GET', pUrl('https://api.codemao.cn/trainer/answer/day/integral'))).json;
+      assert.strictEqual(afterFreeInt.integrals.find(t => t.type === 1).free_chance, false);
+      assert.strictEqual(afterFreeInt.answer_ticket, beforeInt.answer_ticket);
       // 下发题目不得泄露答案
       assert.strictEqual(day.json.questions[0].correct_submit_id, undefined);
       const q0 = day.json.questions.find(q => ansMap.get(q.id) !== undefined) || day.json.questions[0];
@@ -222,6 +229,11 @@ async function run() {
       assert.ok(sub.json.exp_info && sub.json.exp_info.exp > 0);
       const rew = await req('POST', pUrl('https://api.codemao.cn/trainer/answer/day/reward'), { answer_type: 1 });
       assert.ok(Array.isArray(rew.json) && rew.json.length > 0);
+      // 同塔第二次开答应扣 1 张答题券
+      const day2 = await req('GET', pUrl('https://api.codemao.cn/trainer/answer/day?answer_type=1'));
+      assert.strictEqual(day2.status, 200);
+      const afterTicketInt = (await req('GET', pUrl('https://api.codemao.cn/trainer/answer/day/integral'))).json;
+      assert.strictEqual(afterTicketInt.answer_ticket, beforeInt.answer_ticket - 1);
     });
 
     await test('签到 / 邮件 / 兑换码 / 成语家长锁 / NPC好友家园 / 图鉴情报', async () => {
