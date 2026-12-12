@@ -665,6 +665,15 @@ ipcMain.on('open-official-monopoly', () => {
   });
   monopolyWindow.setMenu(null);
 
+  // 关键：octopus-client 的 index.html 检测到 UA 含 "Electron" 时会跳过 window.require=()=>(...) 垫片，
+  // 导致 nodeIntegration:false 下 main.js 调 window.require("electron") 直接抛错卡在三点加载动画！
+  // 去掉 UA 中的 Electron 标识即可与 Chrome 浏览器直开行为 100% 一致。
+  const cleanUA = monopolyWindow.webContents
+    .getUserAgent()
+    .replace(/\s*Electron\/\S+/gi, '')
+    .replace(/\s*cm-tter-v3\/\S+/gi, '');
+  monopolyWindow.webContents.setUserAgent(cleanUA);
+
   monopolyWindow.webContents.session.webRequest.onBeforeRequest(
     { urls: ['*://*/*'] },
     (details, cb) => {
@@ -688,7 +697,11 @@ ipcMain.on('open-official-monopoly', () => {
     }
   );
 
-  monopolyWindow.loadURL(entry);
+  monopolyWindow.webContents.on('console-message', (_e, level, msg) => {
+    if (level >= 2) console.log('[monopoly]', msg.substring(0, 300));
+  });
+
+  monopolyWindow.loadURL(entry, { userAgent: cleanUA });
   monopolyWindow.on('closed', () => { monopolyWindow = null; });
 });
 
