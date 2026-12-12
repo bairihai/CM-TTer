@@ -282,20 +282,26 @@
       <div class="module">
         <span class="icon">🐾</span>
         <h4>源码精灵全玩法私服</h4>
-        <p>覆盖养成互动、官方 1–40 级升级进化、全 80 关探险结算、15 种源码蛋概率池、40 件家具合成、商店、签到、邮件、兑换码与 NPC 好友串门。</p>
+        <p>覆盖养成互动、官方 1–40 级升级进化、全 80 关探险结算、全蛋池含 7 只故宫神兽与限定蛋、40 件家具、商店、签到、邮件、兑换码与 NPC 好友串门。</p>
         <div class="tags">game-server.js · game-data.json · save.json</div>
       </div>
       <div class="module">
         <span class="icon">🗼</span>
-        <h4>通天塔私服 + Python 判题</h4>
-        <p>支持 4 条探索路线 × 35 关动态推进与宝箱发奖，单选/判断/填空/Python 操作题全覆盖，自动调用本机 Python 受限沙箱真实判题。</p>
-        <div class="tags">game-server-tob.js · -I sandbox · save-tob.json</div>
+        <h4>通天塔私服 · 排位赛 &amp; 官网复活</h4>
+        <p>4 条探索路线推进 + 本机 Python 沙箱真实判题；复活永续排位赛（AI 对战、30 级真实段位，升博士 1 段自动赠 219 卓越派派龟蛋）与 /tower/#/home 离线官网。</p>
+        <div class="tags">game-server-tob.js · /ranking_race/* · -I sandbox</div>
+      </div>
+      <div class="module">
+        <span class="icon">🎲</span>
+        <h4>源码大富翁 · 故宫神兽典藏版</h4>
+        <p>完整兼容定制课 /v2/activity-chess/* 4 接口，24 格蛇形棋盘收纳全部故宫神兽与异色蛋；闯关/排位/签到自动攒骰子，奖励经共享钱包实时同步培养器。</p>
+        <div class="tags">/__monopoly · shared-wallet.js · GUGONG</div>
       </div>
       <div class="module">
         <span class="icon">📦</span>
-        <h4>离线自动缓存</h4>
-        <p>首次联机自动缓存静态前端资源与配置，之后断网也能流畅运行，缓存命中直接返回并动态修补跨域与 iframe 通信。</p>
-        <div class="tags">cache · .cache + .headers.json</div>
+        <h4>离线自动缓存 &amp; 扩展题库</h4>
+        <p>首次联机自动缓存静态前端资源与题目媒体，断网流畅运行；双端自动识别挂载用户本机扩展题库 local-bank.json（不入公开仓）。</p>
+        <div class="tags">cache/ · cache-tob/ · local-bank.json</div>
       </div>
       <div class="module">
         <span class="icon">⏰</span>
@@ -306,14 +312,8 @@
       <div class="module">
         <span class="icon">🎛️</span>
         <h4>控制面板与 GM 工具</h4>
-        <p>支持双品牌热切换、结构化存档编辑、全图鉴点亮、秒完探险、秒孵源码蛋、解锁全家具、清缓存与请求日志排查。</p>
+        <p>支持双品牌热切换与游戏内无缝跨端跳转、结构化存档编辑、全图鉴点亮、秒完探险、秒孵源码蛋、解锁全家具与 16 组 E2E 自动化验证。</p>
         <div class="tags">/__panel · /api/gm/* · npm test</div>
-      </div>
-      <div class="module">
-        <span class="icon">🎥</span>
-        <h4>脱敏录制与兜底</h4>
-        <p>直连通道自动过滤静态资源与敏感鉴权头录制 JSON API；私服通道未命中端点本地安全兜底，永不挂起超时。</p>
-        <div class="tags">recorder · /d/ 通道 · catch-all</div>
       </div>
     </div>
   </div>
