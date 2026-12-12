@@ -29,6 +29,7 @@ const ICON_PATH = path.join(__dirname, '..', 'readme', 'icon.png');
 
 let mainWindow = null;
 let gameWindow = null;
+let monopolyWindow = null;
 let localServer = null;
 
 // 当前品牌（启动时从 brands.json 读取，运行时可通过 set-brand IPC 切换）
@@ -638,6 +639,57 @@ ipcMain.handle('stop-server', async () => {
 // 用系统默认浏览器打开私服面板
 ipcMain.on('open-private-panel', () => {
   shell.openExternal(`http://${LOCAL_HOST}:${LOCAL_PORT}/__private_panel`);
+});
+
+// 打开官方原版源码大富翁窗口（直连 octopus-client.codemao.cn/#/activity_center，全程走 /p/ 私服代理）
+ipcMain.on('open-official-monopoly', () => {
+  if (monopolyWindow && !monopolyWindow.isDestroyed()) {
+    monopolyWindow.focus();
+    return;
+  }
+  const proxyBase = `http://${LOCAL_HOST}:${LOCAL_PORT}`;
+  const targetOrigin = 'https://octopus-client.codemao.cn';
+  const entry = `${proxyBase}/p/${encodeURIComponent(targetOrigin + '/')}#/activity_center`;
+
+  monopolyWindow = new BrowserWindow({
+    width: 1280,
+    height: 760,
+    title: '源码大富翁 · 官方原版前端（CM-TTer 私服）',
+    autoHideMenuBar: true,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: false,
+      partition: 'persist:monopoly',
+      webSecurity: false,
+    },
+  });
+  monopolyWindow.setMenu(null);
+
+  monopolyWindow.webContents.session.webRequest.onBeforeRequest(
+    { urls: ['*://*/*'] },
+    (details, cb) => {
+      if (
+        details.url.startsWith(proxyBase + '/p/') ||
+        details.url.startsWith(proxyBase + '/d/') ||
+        details.url.startsWith(proxyBase + '/__') ||
+        details.url.startsWith(proxyBase + '/api/') ||
+        !details.url.startsWith('http')
+      ) {
+        return cb({ cancel: false });
+      }
+      if (details.url.startsWith(proxyBase)) {
+        const rel = details.url.substring(proxyBase.length);
+        return cb({ redirectURL: `${proxyBase}/p/${encodeURIComponent(targetOrigin + rel)}` });
+      }
+      const hashIdx = details.url.indexOf('#');
+      const hash = hashIdx !== -1 ? details.url.substring(hashIdx) : '';
+      const noHash = hashIdx !== -1 ? details.url.substring(0, hashIdx) : details.url;
+      cb({ redirectURL: `${proxyBase}/p/${encodeURIComponent(noHash)}${hash}` });
+    }
+  );
+
+  monopolyWindow.loadURL(entry);
+  monopolyWindow.on('closed', () => { monopolyWindow = null; });
 });
 
 // 打开文件资源管理器

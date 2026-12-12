@@ -550,6 +550,17 @@ function createServer() {
       }
     }
 
+    // 源码大富翁棋盘格高清矢量道具图（供官方 octopus-client 与 /__monopoly 共用，零外链离线可用）
+    if (pathname.startsWith('/__monopoly_icon/')) {
+      const mIcon = pathname.match(/^\/__monopoly_icon\/(\d+)\.svg$/);
+      const itemId = mIcon ? Number(mIcon[1]) : 800;
+      const svg = monopolyServer.renderGiftIconSvg(itemId);
+      const headers = { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'public, max-age=86400' };
+      applyCors(req, headers);
+      res.writeHead(200, headers);
+      return res.end(svg);
+    }
+
     if (pathname === '/__reload') {
       loadRules();
       res.writeHead(200, applyCors(req, { 'Content-Type': 'application/json; charset=utf-8' }));
@@ -908,14 +919,15 @@ function createServer() {
         return res.end('body read error: ' + err.message);
       }
 
-      // 0. 源码大富翁原版接口代理拦截 (/v2/activity-chess/*)
+      // 0. 源码大富翁原版接口 (/v2/activity-chess/*) 与定制课官方大富翁前端免登录兜底
       const parsedOrigForMonopoly = url.parse(origUrl, true);
-      if ((parsedOrigForMonopoly.pathname || '').startsWith('/v2/activity-chess/')) {
+      const origPathNorm = parsedOrigForMonopoly.pathname || '';
+      if (origPathNorm.startsWith('/v2/activity-chess/')) {
         let parsedBody = null;
         if (body.length > 0) {
           try { parsedBody = JSON.parse(body.toString('utf8')); } catch (e) {}
         }
-        const mRet = monopolyServer.handleApi(req.method, parsedOrigForMonopoly.pathname, parsedBody, parsedOrigForMonopoly.query);
+        const mRet = monopolyServer.handleApi(req.method, origPathNorm, parsedBody, parsedOrigForMonopoly.query);
         if (mRet !== null) {
           const [status, result] = mRet;
           const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
@@ -925,6 +937,39 @@ function createServer() {
           pushReqLog({ t: new Date().toISOString(), method: req.method, url: origUrl, hit: 'monopoly' });
           return;
         }
+      }
+      // 定制课官方页面 (octopus-client.codemao.cn/#/activity_center) 免登会话兜底，避免 401/403 跳去 /login
+      if (
+        origPathNorm === '/tiger/v3/web/accounts/profile' ||
+        origPathNorm === '/tiger/v3/web/accounts/info' ||
+        origPathNorm === '/tiger/v3/web/accounts/auth' ||
+        origPathNorm === '/tiger/v3/web/accounts/tokens' ||
+        origPathNorm.startsWith('/v2/client/v3/homepage') ||
+        origPathNorm.startsWith('/notifications/')
+      ) {
+        const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+        applyCors(req, headers);
+        let mockData = { code: 0, data: {} };
+        if (origPathNorm === '/tiger/v3/web/accounts/profile') {
+          mockData = {
+            id: 1000001,
+            nickname: '彪悍勇猛白日海',
+            fullname: '彪悍勇猛白日海',
+            avatar_url: 'https://online-education.codemao.cn/teaching/2/octopus_client/images/gift_codemao_img__7311d.png',
+            sex: 1,
+            birthday: 0,
+            description: 'CM-TTer 本地离线私服训练师',
+            qq: '',
+          };
+        } else if (origPathNorm === '/tiger/v3/web/accounts/info' || origPathNorm === '/tiger/v3/web/accounts/auth') {
+          mockData = { user_id: 1000001, phone_number: '', has_password: true, oauths: [] };
+        } else if (origPathNorm === '/tiger/v3/web/accounts/tokens') {
+          mockData = { token: 'cm-tter-offline-token' };
+        }
+        res.writeHead(200, headers);
+        res.end(JSON.stringify(mockData));
+        pushReqLog({ t: new Date().toISOString(), method: req.method, url: origUrl, hit: 'octopus-auth' });
+        return;
       }
 
       // 1. game-server：处理核心 API（登录/用户信息/邮件/红点等）

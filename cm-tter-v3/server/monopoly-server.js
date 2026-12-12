@@ -94,12 +94,63 @@ function getDiceCount() {
   return w ? w.dice : sharedWallet.DEFAULT_DICE;
 }
 
+function buildGiftPreviewUrl(g) {
+  if (!g || !g.itemId) return '';
+  return `http://127.0.0.1:28553/__monopoly_icon/${g.itemId}.svg`;
+}
+
+// 为官方大富翁棋盘格生成高清矢量道具图（零外链依赖、离线 100% 显示）
+function renderGiftIconSvg(itemId) {
+  const id = Number(itemId) || 0;
+  let bg1 = '#1f6f5b', bg2 = '#0f3d33', border = '#4fd1c5', accent = '#fef08a', label = '道具', shape = '';
+  if (id === 800) {
+    bg1 = '#16a34a'; bg2 = '#064e3b'; border = '#86efac'; label = '晶石';
+    shape = '<polygon points="64,18 98,52 64,104 30,52" fill="#4ade80" stroke="#dcfce7" stroke-width="4"/><polygon points="64,18 82,52 64,104 46,52" fill="#86efac" opacity="0.65"/>';
+  } else if (id === 9901) {
+    bg1 = '#2563eb'; bg2 = '#1e3a8a'; border = '#93c5fd'; label = '骰子';
+    shape = '<rect x="30" y="28" width="68" height="68" rx="14" fill="#f8fafc" stroke="#93c5fd" stroke-width="4"/><circle cx="48" cy="46" r="6" fill="#1d4ed8"/><circle cx="80" cy="46" r="6" fill="#1d4ed8"/><circle cx="64" cy="62" r="6" fill="#ef4444"/><circle cx="48" cy="78" r="6" fill="#1d4ed8"/><circle cx="80" cy="78" r="6" fill="#1d4ed8"/>';
+  } else if (id >= 210 && id <= 217) {
+    bg1 = '#b91c1c'; bg2 = '#450a0a'; border = '#fbbf24'; label = '故宫蛋';
+    shape = '<ellipse cx="64" cy="64" rx="34" ry="42" fill="#dc2626" stroke="#fde047" stroke-width="5"/><path d="M36 66 Q64 48 92 66" fill="none" stroke="#fde047" stroke-width="5"/><circle cx="64" cy="54" r="10" fill="#fef08a"/><text x="64" y="88" text-anchor="middle" font-size="16" font-weight="bold" fill="#fef08a">故宫</text>';
+  } else if (id === 218 || id === 219) {
+    bg1 = '#7c3aed'; bg2 = '#2e1065'; border = '#f472b6'; label = id === 218 ? '涂涂狐' : '派派龟';
+    shape = '<ellipse cx="64" cy="64" rx="34" ry="42" fill="#9333ea" stroke="#f9a8d4" stroke-width="5"/><polygon points="64,34 71,52 90,52 75,63 80,82 64,71 48,82 53,63 38,52 57,52" fill="#fde047"/>';
+  } else if (id === 204 || id === 205) {
+    bg1 = id === 205 ? '#c2410c' : '#0284c7';
+    bg2 = id === 205 ? '#431407' : '#082f49';
+    border = id === 205 ? '#fdba74' : '#7dd3fc';
+    label = id === 205 ? '赤星蛋' : '星光蛋';
+    shape = `<ellipse cx="64" cy="64" rx="34" ry="42" fill="${id === 205 ? '#f97316' : '#38bdf8'}" stroke="#fef08a" stroke-width="5"/><polygon points="64,36 70,54 88,54 73,64 79,82 64,71 49,82 55,64 40,54 58,54" fill="#fffbeb"/>`;
+  } else {
+    const eggCol = id === 203 ? '#eab308' : (id === 202 ? '#a855f7' : '#22c55e');
+    bg1 = id === 203 ? '#854d0e' : (id === 202 ? '#581c87' : '#166534');
+    bg2 = '#0f172a';
+    border = eggCol;
+    label = id === 203 ? '传说蛋' : (id === 202 ? '稀有蛋' : '源码蛋');
+    shape = `<ellipse cx="64" cy="64" rx="34" ry="42" fill="${eggCol}" stroke="#f8fafc" stroke-width="4"/><ellipse cx="52" cy="48" rx="8" ry="12" fill="#ffffff" opacity="0.35"/>`;
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs><rect x="4" y="4" width="120" height="120" rx="18" fill="url(#g)" stroke="${border}" stroke-width="6"/>${shape}<text x="64" y="116" text-anchor="middle" font-family="Microsoft YaHei,sans-serif" font-size="14" font-weight="bold" fill="${accent}">${label}</text></svg>`;
+}
+
+function enrichGift(g) {
+  if (!g) return null;
+  const previewUrl = buildGiftPreviewUrl(g);
+  return Object.assign({}, g, {
+    description: g.desc || g.description || '',
+    preview_url: previewUrl,
+    previewUrl,
+    is_virtual: true,
+    isVirtual: true,
+  });
+}
+
 function buildBoardPayload() {
   const gainedSet = new Set(state.gainedIndexes || []);
   const board = [
     {
       index: 0,
       isStart: true,
+      is_gained: true,
       isGained: true,
       gift: {
         id: 0,
@@ -109,13 +160,19 @@ function buildBoardPayload() {
         icon: '🚀',
         amount: 0,
         desc: '点击掷骰子出发，探索故宫神兽与绝版源码蛋',
+        description: '点击掷骰子出发，探索故宫神兽与绝版源码蛋',
+        preview_url: '',
+        previewUrl: '',
+        is_virtual: true,
+        isVirtual: true,
       },
     },
     ...BOARD_TEMPLATE.map((g, i) => ({
       index: i + 1,
       isStart: false,
+      is_gained: gainedSet.has(i + 1),
       isGained: gainedSet.has(i + 1),
-      gift: Object.assign({}, g),
+      gift: enrichGift(g),
     })),
   ];
   const w = sharedWallet.readWallet();
@@ -181,6 +238,8 @@ function rollDice(fixedPoint) {
     code: 0,
     msg: 'ok',
     data: {
+      num: point,
+      amount: payload.dice.amount,
       point,
       dice_point: point,
       prevIndex,
@@ -188,7 +247,7 @@ function rollDice(fixedPoint) {
       board_index: nextIndex,
       boardHash: state.boardHash,
       board_hash: state.boardHash,
-      gift: tile,
+      gift: enrichGift(tile),
       isEnd: nextIndex >= BOARD_TEMPLATE.length,
       dice: payload.dice,
       wallet: walletAfter || payload.wallet,
@@ -212,7 +271,7 @@ function getMonthlyRecords(page = 1, limit = 5) {
   for (const r of state.records) {
     const m = r.month || currentMonthKey();
     if (!byMonth.has(m)) byMonth.set(m, []);
-    byMonth.get(m).push(Object.assign({}, r.gift, { gainedAt: r.time }));
+    byMonth.get(m).push(Object.assign(enrichGift(r.gift), { gainedAt: r.time }));
   }
   const all = Array.from(byMonth.entries()).map(([activityMonthTime, gifts]) => ({
     activityMonthTime,
@@ -245,6 +304,7 @@ function handleApi(method, pathname, body, query) {
         status: 'ACTIVE',
         start_time: now - 86400,
         end_time: Math.max(endOfMonth, now + 86400 * 19),
+        now,
         current_time: now,
         month: new Date().getMonth() + 1,
       },
@@ -294,6 +354,7 @@ function handleApi(method, pathname, body, query) {
 
 module.exports = {
   handleApi,
+  renderGiftIconSvg,
   BOARD_TEMPLATE,
   buildBoardPayload,
   rollDice,

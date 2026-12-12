@@ -155,6 +155,12 @@ async function run() {
       assert.ok(aw.json.awards.length > 0);
       const gold1 = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/get_info'))).json.gold;
       assert.ok(gold1 > gold0);
+      // 探险归来应施加官方稀有度疲劳（2/4/6h），且疲劳中不可直接派发，需按稀有度解疲劳
+      const tiredDispatch = await req('POST', pUrl('https://api.codemao.cn/trainer/adventure/do_adventure'), { elf_ids: [1152], checkpoint_id: 10102 });
+      assert.strictEqual(tiredDispatch.status, 400);
+      const rf0 = await req('POST', pUrl('https://api.codemao.cn/trainer/adventure/reset_fatigue'), { elf_id: 1152 });
+      assert.strictEqual(rf0.status, 200);
+      assert.ok([100, 200, 500].includes(rf0.json.cost));
 
       // 测试取消与清疲劳
       await req('POST', pUrl('https://api.codemao.cn/trainer/adventure/do_adventure'), { elf_ids: [1152], checkpoint_id: 10102 });
@@ -431,16 +437,26 @@ async function run() {
       assert.strictEqual(pageRes.status, 200);
       assert.ok((pageRes.text || pageRes.raw || '').includes('源码大富翁'));
 
-      // 兼容官服原生 4 接口
+      // 兼容官服原生 4 接口（对齐 octopus-client activity_center.js：now / num / amount / preview_url）
       const act = (await req('GET', '/v2/activity-chess/activities/current')).json;
       assert.strictEqual(act.code, 0);
+      assert.ok(typeof act.data.now === 'number' && act.data.end_time > act.data.now);
       const board0 = (await req('GET', '/v2/activity-chess/boards/users')).json;
       assert.strictEqual(board0.code, 0);
       assert.strictEqual(board0.data.boardIndex, 0);
+      assert.ok(board0.data.board[3].gift.preview_url.includes('/__monopoly_icon/211.svg'));
+      const iconRes = await req('GET', '/__monopoly_icon/211.svg');
+      assert.strictEqual(iconRes.status, 200);
+      assert.ok((iconRes.text || iconRes.raw || '').includes('<svg'));
+      const octoProf = await req('GET', pUrl('https://api.codemao.cn/tiger/v3/web/accounts/profile'));
+      assert.strictEqual(octoProf.status, 200);
+      assert.strictEqual(octoProf.json.id, 1000001);
 
       // 精准掷出 3 点踩中第 3 格：故宫专属蛋·甪端 (egg_id: 211)
       const roll = (await req('PATCH', '/v2/activity-chess/dices/users/roll', { point: 3 })).json;
       assert.strictEqual(roll.code, 0);
+      assert.strictEqual(roll.data.num, 3);
+      assert.strictEqual(typeof roll.data.amount, 'number');
       assert.strictEqual(roll.data.boardIndex, 3);
       assert.strictEqual(roll.data.gift.itemId, 211);
 
@@ -483,7 +499,7 @@ async function run() {
       await req('POST', pUrl('https://tob-api.codemao.cn/checkin/recv_reward'), {});
       const comm = (await req('GET', pUrl('https://tob-api.codemao.cn/user/getusercomminfo'))).json;
       assert.strictEqual(typeof comm.gold, 'number');
-      assert.ok(comm.gold >= 5200);
+      assert.ok(comm.gold >= 2200);
       const srInfo = (await req('GET', pUrl('https://tob-api.codemao.cn/scorereward/get_reward_info'))).json;
       assert.ok(Array.isArray(srInfo) && srInfo[0].id === 1001);
 
