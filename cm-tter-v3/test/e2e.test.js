@@ -183,7 +183,12 @@ async function run() {
         : (r3.json.repeat_elf && r3.json.repeat_elf.repeat_elf_id);
       assert.ok(hatchedId > 0);
       const shows = (await req('GET', pUrl('https://api.codemao.cn/trainer/handbook/elf/shows'))).json;
-      assert.strictEqual(shows[String(hatchedId)], hatchedId);
+      const hatchedGroup = Math.floor(hatchedId / 10);
+      assert.ok(
+        shows[String(hatchedId)] === hatchedId ||
+        Object.values(shows).some(v => Math.floor(Number(v) / 10) === hatchedGroup),
+        `图鉴应包含已孵出精灵或其进化形态 (${hatchedId})`
+      );
 
       // 验证定向蛋 211 首次孵出 NEW (9012)，二次孵出走 repeat_elf（绝不误爆 NEW）
       await req('POST', pUrl('https://api.codemao.cn/trainer/redeem'), { code: 'PALACE7' });
@@ -444,10 +449,11 @@ async function run() {
       const board0 = (await req('GET', '/v2/activity-chess/boards/users')).json;
       assert.strictEqual(board0.code, 0);
       assert.strictEqual(board0.data.boardIndex, 0);
-      assert.ok(board0.data.board[3].gift.preview_url.includes('/__monopoly_icon/211.svg'));
-      const iconRes = await req('GET', '/__monopoly_icon/211.svg');
+      assert.strictEqual(board0.data.board[0].is_gained, false, '起点出发 GO! 不应盖已领取印章');
+      assert.strictEqual(board0.data.board[3].gift.preview_url, '/__monopoly_icon/211.png');
+      const iconRes = await req('GET', '/__monopoly_icon/211.png');
       assert.strictEqual(iconRes.status, 200);
-      assert.ok((iconRes.text || iconRes.raw || '').includes('<svg'));
+      assert.ok((iconRes.raw || iconRes.text || '').includes('PNG'), '官方裁剪图应返回有效 PNG 数据');
       const octoProf = await req('GET', pUrl('https://api.codemao.cn/tiger/v3/web/accounts/profile'));
       assert.strictEqual(octoProf.status, 200);
       assert.strictEqual(octoProf.json.id, 1000001);

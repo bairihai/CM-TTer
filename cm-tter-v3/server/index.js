@@ -28,6 +28,7 @@ const staticRouter = require('./static-router');
 const proxy = require('./proxy');
 const recorder = require('./recorder');
 const monopolyServer = require('./monopoly-server');
+const monopolyIcons = require('./monopoly-icons');
 
 // 当前品牌（启动时从 brands.json 读取，运行时可切换）
 let currentBrand = brandConfig.getCurrentBrand();
@@ -550,8 +551,33 @@ function createServer() {
       }
     }
 
-    // 源码大富翁棋盘格高清矢量道具图（供官方 octopus-client 与 /__monopoly 共用，零外链离线可用）
+    // 源码大富翁棋盘格官方原版道具图（从官服图集按 SpriteFrame 精确裁剪并落盘缓存；离线或未知 ID 自动降级 SVG）
     if (pathname.startsWith('/__monopoly_icon/')) {
+      const mPng = pathname.match(/^\/__monopoly_icon\/(\d+)\.png$/);
+      if (mPng) {
+        const itemId = Number(mPng[1]);
+        monopolyIcons.getOfficialIconPng(itemId).then((pngBuf) => {
+          if (pngBuf) {
+            const headers = { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' };
+            applyCors(req, headers);
+            res.writeHead(200, headers);
+            return res.end(pngBuf);
+          }
+          const svg = monopolyServer.renderGiftIconSvg(itemId);
+          const headers = { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' };
+          applyCors(req, headers);
+          res.writeHead(200, headers);
+          return res.end(svg);
+        }).catch((err) => {
+          console.log('[monopoly-icons] 官方图集提取降级 SVG:', itemId, err.message);
+          const svg = monopolyServer.renderGiftIconSvg(itemId);
+          const headers = { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+          applyCors(req, headers);
+          res.writeHead(200, headers);
+          return res.end(svg);
+        });
+        return;
+      }
       const mIcon = pathname.match(/^\/__monopoly_icon\/(\d+)\.svg$/);
       const itemId = mIcon ? Number(mIcon[1]) : 800;
       const svg = monopolyServer.renderGiftIconSvg(itemId);

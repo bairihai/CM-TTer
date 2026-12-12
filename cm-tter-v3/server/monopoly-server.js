@@ -96,7 +96,7 @@ function getDiceCount() {
 
 function buildGiftPreviewUrl(g) {
   if (!g || !g.itemId) return '';
-  return `http://127.0.0.1:28553/__monopoly_icon/${g.itemId}.svg`;
+  return `/__monopoly_icon/${g.itemId}.png`;
 }
 
 // 为官方大富翁棋盘格生成高清矢量道具图（零外链依赖、离线 100% 显示）
@@ -150,8 +150,8 @@ function buildBoardPayload() {
     {
       index: 0,
       isStart: true,
-      is_gained: true,
-      isGained: true,
+      is_gained: false,
+      isGained: false,
       gift: {
         id: 0,
         name: '出发 GO!',
