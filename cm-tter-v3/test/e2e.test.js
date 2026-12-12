@@ -455,9 +455,23 @@ async function run() {
       const vids = (await req('GET', pUrl('https://arena-admin.codemao.cn/tob/website/resources?type=video&limit=10'))).json;
       assert.ok(Array.isArray(vids) && vids.length >= 4);
 
-      // 2) 排位赛完整闭环：初始 1050 分，打赢 1 局 +160 = 1210 分晋级博士1段 → 赠 219 卓越派派龟蛋
+      // 2) 签到 / 积分奖励 / getusercomminfo 字段对齐官方 Egret 客户端
+      const ck0 = (await req('GET', pUrl('https://tob-api.codemao.cn/checkin/get_info'))).json;
+      assert.strictEqual(ck0.checkin_days.length, 7);
+      assert.ok(ck0.checkin_days[0].award && ck0.checkin_days[0].award.type === 3 && ck0.checkin_days[0].award.icon);
+      await req('POST', pUrl('https://tob-api.codemao.cn/checkin/recv_reward'), {});
+      const comm = (await req('GET', pUrl('https://tob-api.codemao.cn/user/getusercomminfo'))).json;
+      assert.strictEqual(typeof comm.gold, 'number');
+      assert.ok(comm.gold >= 5200);
+      const srInfo = (await req('GET', pUrl('https://tob-api.codemao.cn/scorereward/get_reward_info'))).json;
+      assert.ok(Array.isArray(srInfo) && srInfo[0].id === 1001);
+
+      // 3) 排位赛完整闭环：初始 1050 分，打赢 1 局 +160 = 1210 分晋级博士1段 → 赠 219 卓越派派龟蛋
       const qInfo = (await req('GET', pUrl('https://tob-api.codemao.cn/ranking_race/get_info'))).json;
       assert.strictEqual(qInfo.score, 1050);
+      assert.strictEqual(qInfo.begin_time, 20200101);
+      assert.strictEqual(qInfo.end_time, 20991231);
+      assert.ok(qInfo.res_gem && qInfo.res_gem.startsWith('avatar_json.gem_'));
       assert.ok(Array.isArray(qInfo.seasons) && qInfo.seasons.length === 3);
 
       const mRes = (await req('POST', pUrl('https://tob-api.codemao.cn/ranking_race/match'), {})).json;

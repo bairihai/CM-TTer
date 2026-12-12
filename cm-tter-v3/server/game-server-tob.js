@@ -96,17 +96,22 @@ try {
   console.log('[game-server-tob] 官网离线快照加载失败:', e.message);
 }
 
-// 排位赛段位阶梯（对齐官服真实贴图 avatar_json.division_001~030，博士1段 1200 分解锁 219 卓越派派龟专属蛋）
+// 排位赛段位阶梯（对齐官服真实贴图 avatar_json.division_001~030 & gem_001~006，博士1段 1200 分解锁 219 卓越派派龟专属蛋）
 const QUALIFIER_SEGMENTS = [
-  { min: 0,    name: '见习1段', icon: 'avatar_json.division_006', levelup: 200 },
-  { min: 200,  name: '见习3段', icon: 'avatar_json.division_008', levelup: 200 },
-  { min: 400,  name: '见习5段', icon: 'avatar_json.division_010', levelup: 200 },
-  { min: 600,  name: '学者1段', icon: 'avatar_json.division_011', levelup: 300 },
-  { min: 900,  name: '学者5段', icon: 'avatar_json.division_015', levelup: 300 },
-  { min: 1200, name: '博士1段', icon: 'avatar_json.division_021', levelup: 400, isDoctor: true },
-  { min: 1600, name: '博士5段', icon: 'avatar_json.division_025', levelup: 500, isDoctor: true },
-  { min: 2100, name: '院士5段', icon: 'avatar_json.division_030', levelup: 0,   isDoctor: true },
+  { min: 0,    name: '见习1段', icon: 'avatar_json.division_006', gem: 'avatar_json.gem_001', levelup: 200 },
+  { min: 200,  name: '见习3段', icon: 'avatar_json.division_008', gem: 'avatar_json.gem_001', levelup: 200 },
+  { min: 400,  name: '见习5段', icon: 'avatar_json.division_010', gem: 'avatar_json.gem_002', levelup: 200 },
+  { min: 600,  name: '学者1段', icon: 'avatar_json.division_011', gem: 'avatar_json.gem_003', levelup: 300 },
+  { min: 900,  name: '学者5段', icon: 'avatar_json.division_015', gem: 'avatar_json.gem_003', levelup: 300 },
+  { min: 1200, name: '博士1段', icon: 'avatar_json.division_021', gem: 'avatar_json.gem_004', levelup: 400, isDoctor: true },
+  { min: 1600, name: '博士5段', icon: 'avatar_json.division_025', gem: 'avatar_json.gem_005', levelup: 500, isDoctor: true },
+  { min: 2100, name: '院士5段', icon: 'avatar_json.division_030', gem: 'avatar_json.gem_006', levelup: 0,   isDoctor: true },
 ];
+
+function getTodayDateKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 function getSegmentByScore(score) {
   const s = Math.max(0, Number(score) || 0);
@@ -120,6 +125,7 @@ function getSegmentByScore(score) {
     idx,
     name: cur.name,
     icon: cur.icon,
+    gem: cur.gem,
     isDoctor: !!cur.isDoctor,
     levelup_points: cur.levelup || 400,
     upgrade_need: next ? Math.max(0, next.min - s) : -1,
@@ -672,11 +678,16 @@ function handleApi(method, reqPath, body, query) {
     return [200, user || buildDefaultUser()];
   }
   if (p === 'user/getusercomminfo' && m === 'GET') {
+    if (user) sharedWallet.pullIntoUser(user, 'tob');
+    const u = user || buildDefaultUser();
     return [200, {
-      user_id: user ? user.user_id : 1000001,
-      nick: user ? user.nick : '彪悍勇猛白日海',
-      icon: user ? user.icon : 'avatar_json.head_005',
-      icon_rim: user ? user.icon_rim : 'frame_001',
+      user_id: u.user_id || 1000001,
+      nick: u.nick || '彪悍勇猛白日海',
+      gold: typeof u.gold === 'number' ? u.gold : 5000,
+      icon: u.icon || 'avatar_json.head_005',
+      icon_rim: u.icon_rim || 'frame_001',
+      animation: u.animation || 'frame_001',
+      skin: u.skin || 'skin_001',
     }];
   }
   if (p === 'tiger/user' && m === 'GET') {
@@ -1026,6 +1037,9 @@ function handleApi(method, reqPath, body, query) {
       score: q.score,
       segment: seg.icon,
       segment_name: seg.name,
+      res_gem: seg.gem,
+      begin_time: 20200101,
+      end_time: 20991231,
       upgrade_need: seg.upgrade_need,
       levelup_points: seg.levelup_points,
       win_times: q.win_times,
@@ -1156,6 +1170,12 @@ function handleApi(method, reqPath, body, query) {
     }
     qualifierMatchState = null;
 
+    // QualifierSettleView._setProgress 按 levelup_points 创建小格 Image，归一化到 5 格防渲染数百节点
+    const barTotal = 5;
+    const barNeed = afterSeg.upgrade_need < 0
+      ? -1
+      : Math.min(barTotal, Math.max(0, Math.ceil((afterSeg.upgrade_need / (afterSeg.levelup_points || 400)) * barTotal)));
+
     return [200, {
       status,
       score: myScore,
@@ -1166,8 +1186,8 @@ function handleApi(method, reqPath, body, query) {
       segment_before: beforeSeg.icon,
       segment: afterSeg.icon,
       segment_name: afterSeg.name,
-      levelup_points: afterSeg.levelup_points,
-      upgrade_need: afterSeg.upgrade_need,
+      levelup_points: barTotal,
+      upgrade_need: barNeed,
       doctor_egg_granted: doctorEggGranted,
       trigger_share: status === 'WIN'
         ? { display: true, name: afterSeg.name, title: doctorEggGranted ? '晋级博士1段并解锁【卓越派派龟】专属蛋！' : `通天塔排位胜利 · ${afterSeg.name}` }
@@ -1207,38 +1227,52 @@ function handleApi(method, reqPath, body, query) {
   // ==================== 通天塔签到 & 积分奖励 ====================
 
   if (p === 'checkin/get_info' && m === 'GET') {
+    const today = getTodayDateKey();
     const day = (user && user.checkin_day) || 0;
-    const days = Array.from({ length: 7 }, (_, i) => ({
-      day: i + 1,
-      status: i < day ? 2 : (i === day ? 1 : 0),
-      reward_name: i === 6 ? '故宫盲盒蛋 ×1' : `源码晶石 ×${(i + 1) * 200}`,
-    }));
+    const checkedToday = !!(user && user.checkin_last_date === today);
+    const canSignToday = day < 7 && !checkedToday;
+    // 对齐 Check.exml & views.Check：CheckStatus (0=CANNOT, 1=CAN, 2=GOT)，ChestType (3=GOLD, 5=TRAINER_PROP)
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const isSeventh = i === 6;
+      const status = i < day ? 2 : (i === day && canSignToday ? 1 : 0);
+      return {
+        day: i + 1,
+        status,
+        award: isSeventh
+          ? { type: 5, num: 1, icon: 'avatar_json.gem_006', name: '故宫盲盒蛋' }
+          : { type: 3, num: (i + 1) * 200, icon: 'activity_json.prize_gold', name: '源码晶石' },
+      };
+    });
     return [200, {
       display_title: '通天塔每日补给签到',
       display: '每日签到领源码晶石与源码大富翁骰子，第 7 天赠故宫盲盒蛋！',
-      can_checkin: day < 7,
+      can_checkin: canSignToday,
       checkin_days: days,
     }];
   }
 
   if (p === 'checkin/recv_reward' && m === 'POST') {
-    if (user) {
+    const today = getTodayDateKey();
+    let gainedGold = 0;
+    if (user && user.checkin_day < 7 && user.checkin_last_date !== today) {
       user.checkin_day = Math.min(7, (user.checkin_day || 0) + 1);
-      user.gold = (user.gold || 0) + user.checkin_day * 200;
+      user.checkin_last_date = today;
+      gainedGold = user.checkin_day * 200;
+      user.gold = (user.gold || 0) + gainedGold;
       user.can_checkin = false;
       const rewardEggs = user.checkin_day === 7 ? [{ egg_id: 210, count: 1 }] : [];
       sharedWallet.grantReward({ dice: 1, eggs: rewardEggs });
       syncSessionAndSave();
     }
-    return [200, { ok: true, gold: ((user && user.checkin_day) || 1) * 200, dice: 1 }];
+    return [200, { ok: true, gold: gainedGold, dice: gainedGold > 0 ? 1 : 0 }];
   }
 
   if (p === 'scorereward/get_reward_info' && m === 'GET') {
-    return [200, {
-      has_reward: !(user && user.score_reward_claimed),
-      score: (user && user.qualifier && user.qualifier.score) || 1050,
-      rewards: [{ type: 5, id: 800, num: 500, name: '源码晶石' }],
-    }];
+    // 对齐 Activity.ts._getRewardInfo：直接返回数组，id 1001=金币 / 506=头像框 / 23=头像
+    return [200, [
+      { id: 1001, num: 500 },
+      { id: 506, num: 1 },
+    ]];
   }
 
   if (p === 'scorereward/recv_reward' && m === 'POST') {
@@ -1248,10 +1282,13 @@ function handleApi(method, reqPath, body, query) {
       user.gold = (user.gold || 0) + 500;
       syncSessionAndSave();
     }
-    return [200, { ok: true, awards: [{ type: 5, id: 800, num: 500, name: '源码晶石' }] }];
+    return [200, { ok: true, awards: [{ id: 1001, num: 500 }] }];
   }
 
   if (p === 'notice/config_url' || p === 'notice/post_url' || p === 'notice/user') {
+    if (p === 'notice/config_url' && q && q.key === 'checkin_url') {
+      return [200, { exist: true, url: 'http://127.0.0.1:28553/__monopoly' }];
+    }
     return [200, { exist: false, url: '' }];
   }
 
