@@ -164,18 +164,35 @@ async function run() {
       assert.strictEqual(typeof rf.json.gold, 'number');
     });
 
-    await test('源码蛋培养器完整闭环：放蛋 → 加速 → GM秒孵 → 概率池开蛋入图鉴', async () => {
+    await test('源码蛋培养器完整闭环：放蛋 → 加速(减1h) → GM秒孵 → 新精灵NEW与重复精灵转经验/金币', async () => {
       const r1 = await req('POST', pUrl('https://api.codemao.cn/trainer/incubated/do'), { egg_id: 202 });
-      assert.ok(r1.json.remain_seconds > 0);
+      assert.strictEqual(r1.json.remain_seconds, 8 * 3600);
       const r2 = await req('POST', pUrl('https://api.codemao.cn/trainer/incubated/accelerate'), {});
-      assert.ok(r2.json.remain_seconds < r1.json.remain_seconds);
+      assert.strictEqual(r2.json.remain_seconds, r1.json.remain_seconds - 3600);
       await req('POST', '/api/gm/egg_finish_now', {});
       const r3 = await req('POST', pUrl('https://api.codemao.cn/trainer/incubated/open'), { egg_id: 202 });
-      assert.strictEqual(r3.json.reward_elfs.length, 1);
       assert.ok(r3.json.rewards.length >= 1);
-      const hatchedId = r3.json.reward_elfs[0].elf_id;
+      const hatchedId = (r3.json.reward_elfs && r3.json.reward_elfs.length)
+        ? r3.json.reward_elfs[0].elf_id
+        : (r3.json.repeat_elf && r3.json.repeat_elf.repeat_elf_id);
+      assert.ok(hatchedId > 0);
       const shows = (await req('GET', pUrl('https://api.codemao.cn/trainer/handbook/elf/shows'))).json;
       assert.strictEqual(shows[String(hatchedId)], hatchedId);
+
+      // 验证定向蛋 211 首次孵出 NEW (9012)，二次孵出走 repeat_elf（绝不误爆 NEW）
+      await req('POST', pUrl('https://api.codemao.cn/trainer/redeem'), { code: 'PALACE7' });
+      await req('POST', pUrl('https://api.codemao.cn/trainer/incubated/do'), { egg_id: 211 });
+      await req('POST', '/api/gm/egg_finish_now', {});
+      const first211 = (await req('POST', pUrl('https://api.codemao.cn/trainer/incubated/open'), { egg_id: 211 })).json;
+      assert.strictEqual(first211.reward_elfs.length, 1);
+      assert.strictEqual(first211.reward_elfs[0].elf_id, 9012);
+      assert.strictEqual(first211.repeat_elf, null);
+
+      await req('POST', pUrl('https://api.codemao.cn/trainer/incubated/do'), { egg_id: 211 });
+      await req('POST', '/api/gm/egg_finish_now', {});
+      const second211 = (await req('POST', pUrl('https://api.codemao.cn/trainer/incubated/open'), { egg_id: 211 })).json;
+      assert.strictEqual(second211.reward_elfs.length, 0);
+      assert.ok(second211.repeat_elf && second211.repeat_elf.repeat_elf_id === 9012);
     });
 
     await test('家具系统：列表 / 用图纸 / 合成 / 摆放 / GM全解锁', async () => {
@@ -263,12 +280,16 @@ async function run() {
       const home = await req('GET', pUrl(`https://api.codemao.cn/trainer/friendships/home?friend_id=${fid}`));
       assert.strictEqual(home.json.friend_info.user_id, fid);
       const st = await req('POST', pUrl('https://api.codemao.cn/trainer/friendships/stroke'), { elf_id: 1012, friend_id: fid });
+      assert.strictEqual(st.status, 200);
       assert.ok(st.json.exp > 0);
+      // 同一只好友精灵当日不可重复无限刷摸头
+      const st2 = await req('POST', pUrl('https://api.codemao.cn/trainer/friendships/stroke'), { elf_id: 1012, friend_id: fid });
+      assert.strictEqual(st2.status, 400);
       const acc = await req('POST', pUrl('https://api.codemao.cn/trainer/friendships/accelerate'), { user_id: fid });
       assert.ok(Array.isArray(acc.json.rewards));
 
       const intel = await req('GET', pUrl('https://api.codemao.cn/trainer/handbook/elf/1152/intelligence'));
-      assert.strictEqual(intel.json.length, 7);
+      assert.ok(Array.isArray(intel.json));
       const delIntel = await req('DELETE', pUrl('https://api.codemao.cn/trainer/handbook/elf/1152/1'));
       assert.strictEqual(delIntel.json, 1);
 

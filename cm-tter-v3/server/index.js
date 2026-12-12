@@ -417,23 +417,41 @@ function getBrandOrigin() {
   }
 }
 
+// 从 Referer 提取嵌入式 iframe 的真实 origin（如 /p/https%3A%2F%2Fwood.codemao.cn%2F → https://wood.codemao.cn）
+function getOriginFromReferer(referer) {
+  if (!referer) return null;
+  try {
+    const rp = url.parse(referer).pathname || '';
+    const prefix = rp.startsWith('/p/') ? '/p/' : (rp.startsWith('/d/') ? '/d/' : null);
+    if (!prefix) return null;
+    let inner = rp.substring(3);
+    try { inner = decodeURIComponent(inner); } catch (e) {}
+    if (inner.startsWith('http://') || inner.startsWith('https://')) {
+      const u = url.parse(inner);
+      if (u.protocol && u.host) return `${u.protocol}//${u.host}`;
+    }
+  } catch (e) {}
+  return null;
+}
+
 // ----- 解析 /p/<原URL encoded>（私服通道） -----
-function decodeProxyPath(reqUrl) {
+function decodeProxyPath(reqUrl, referer) {
   // 正常情况: /p/https%3A%2F%2Fstatic-games.codemao.cn%2F...（encode 过）
   // 或 /p/https://static-games.codemao.cn/...（encode 不完全）
-  // 特殊情况: /p/login_img_1.png（相对路径，由游戏代码直接请求）
-  //           这种情况补全为 <当前品牌 entryUrl 的 origin>/login_img_1.png
+  // 特殊情况: /p/client_config.json 等相对路径，优先归属 Referer 所在 iframe 的真实 origin（如 wood.codemao.cn）
   const parsed = url.parse(reqUrl);
   const p = parsed.pathname || '/';
   if (!p.startsWith('/p/')) return null;
   let rest = p.substring(3); // 去掉 /p/
   try { rest = decodeURIComponent(rest); } catch (e) {}
   if (parsed.search) rest += parsed.search;
-  // 相对路径（没有协议）→ 当作真实服务器根路径下的资源
+  // 相对路径（没有协议）→ 优先按 Referer 真实 origin 补全，兜底当前品牌 origin
   if (!rest.startsWith('http://') && !rest.startsWith('https://')) {
-    // 如果第一个字符不是 /，补一个
     if (!rest.startsWith('/')) rest = '/' + rest;
-    rest = getBrandOrigin() + rest;
+    const baseOrigin = rest === '/client_config.json'
+      ? 'https://wood.codemao.cn'
+      : (getOriginFromReferer(referer) || getBrandOrigin());
+    rest = baseOrigin + rest;
   }
   return rest;
 }
@@ -441,17 +459,20 @@ function decodeProxyPath(reqUrl) {
 // ----- 解析 /d/<原URL encoded>（直连通道） -----
 // 与 decodeProxyPath 类似，但解析 /d/ 前缀
 // 直连通道只做 CORS + 透明代理 + 录制，不做 mock/catch-all/game-server
-function decodeDirectPath(reqUrl) {
+function decodeDirectPath(reqUrl, referer) {
   const parsed = url.parse(reqUrl);
   const p = parsed.pathname || '/';
   if (!p.startsWith('/d/')) return null;
   let rest = p.substring(3); // 去掉 /d/
   try { rest = decodeURIComponent(rest); } catch (e) {}
   if (parsed.search) rest += parsed.search;
-  // 相对路径（没有协议）→ 当作真实服务器根路径下的资源
+  // 相对路径（没有协议）→ 优先按 Referer 真实 origin 补全
   if (!rest.startsWith('http://') && !rest.startsWith('https://')) {
     if (!rest.startsWith('/')) rest = '/' + rest;
-    rest = getBrandOrigin() + rest;
+    const baseOrigin = rest === '/client_config.json'
+      ? 'https://wood.codemao.cn'
+      : (getOriginFromReferer(referer) || getBrandOrigin());
+    rest = baseOrigin + rest;
   }
   return rest;
 }
@@ -747,7 +768,7 @@ function createServer() {
 
     // --- 直连通道：/d/<原URL> ---
     // 井水不犯河水：只做 CORS + 透明代理 + 录制，跳过 mock/catch-all/game-server/缓存/静态
-    const directUrl = decodeDirectPath(req.url);
+    const directUrl = decodeDirectPath(req.url, req.headers && req.headers.referer);
     if (directUrl) {
       readBody(req, (err, body) => {
         if (err) {
@@ -871,7 +892,7 @@ function createServer() {
     }
 
     // --- 代理路由：/p/<原URL>（私服通道） ---
-    const origUrl = decodeProxyPath(req.url);
+    const origUrl = decodeProxyPath(req.url, req.headers && req.headers.referer);
     if (!origUrl) {
       res.writeHead(400, applyCors(req, { 'Content-Type': 'text/plain; charset=utf-8' }));
       return res.end('Bad request: expected /p/ or /d/ prefix but got ' + req.url);

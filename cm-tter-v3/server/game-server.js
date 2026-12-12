@@ -100,12 +100,12 @@ const ADVENTURE_DEFAULT_REWARD = {
   awards: [{ id: 800, num: 120 }, { id: 105, num: 8 }],
 };
 
-// 蛋孵化基础时长（秒）与加速基准费（金币）
+// 蛋孵化基础时长（秒）与加速基准费（金币，严格对齐官方 config.json 与客户端 _initDoEggEffect）
 function getEggHatchDuration(eggId) {
   const c = gameData.config || {};
   const h = eggId === 201 ? (c['1'] || 6)
     : eggId === 202 ? (c['2'] || 8)
-    : eggId === 203 ? (c['3'] || 10)
+    : (eggId === 203 || eggId === 204 || eggId === 205) ? (c['3'] || 10)
     : (c['4'] || 2);
   return Math.max(60, Math.round(Number(h) * 3600));
 }
@@ -115,8 +115,13 @@ function getEggBaseAccelCost(eggId) {
   if (eggId === 201) return Number(c['5'] || 300);
   if (eggId === 202) return Number(c['6'] || 500);
   if (eggId === 203) return Number(c['7'] || 700);
+  if (eggId === 204) return Number(c['39'] || 700);
+  if (eggId === 205) return Number(c['65'] || 700);
   return Number(c['8'] || 1000);
 }
+
+const INTERACT_COOLDOWN_SECS = 1800; // 互动冷却 30 分钟（倒计时归零自动刷新下一次摸头/喂食气泡）
+const INTERACT_FOOD_POOL = [0, 0, 5102, 5201, 5203, 5106];
 
 // 默认商店货架
 function buildDefaultStore() {
@@ -439,6 +444,73 @@ function refreshDailyAnswerChances(user) {
   }
 }
 
+function refreshFriendDailyState(user) {
+  if (!user || !Array.isArray(user.friends)) return;
+  const today = getTodayDateKey();
+  if (user.friend_daily_date !== today) {
+    user.friend_daily_date = today;
+    for (const f of user.friends) {
+      f.recently_accelerate_flag = false;
+      f.has_easter_egg = true;
+      for (const e of (f.show_elfs || [])) e.enable_stroke = true;
+    }
+    syncSessionAndSave();
+  }
+}
+
+// 互动/串门摸精灵的情报掉落与铃铛挂钩：
+//   - 未集齐该精灵 1..7 情报时：掉落铃铛气泡 (repetition=false)，自家互动同步 +1 bell_num 并永久记入 user.intelligence
+//   - 已集齐 7 条情报时：掉落金币气泡 (repetition=true, props=[{id:800,num:50}])
+function rollInteractIntelligence(user, elfId, opts) {
+  const options = opts || {};
+  const isFriend = !!options.isFriend;
+  const dropChance = options.guaranteed ? 1.0 : 0.70;
+  if (!user || Math.random() >= dropChance) {
+    return {
+      elf_id: elfId,
+      type: 0,
+      content: 'none',
+      bell_num: (user && user.bell_num) || 0,
+      repetition: false,
+      props: [],
+    };
+  }
+  if (!Array.isArray(user.intelligence)) user.intelligence = [];
+  const unlocked = new Set(user.intelligence.filter(i => i.elf_id === elfId).map(i => i.type));
+  const missing = [1, 2, 3, 4, 5, 6, 7].filter(t => !unlocked.has(t));
+  if (missing.length > 0) {
+    const pickedType = missing[0];
+    user.intelligence.push({ elf_id: elfId, type: pickedType, new_flag: true, exp: 0 });
+    // 同步图鉴红点标记
+    for (const g of (user.handbook || [])) {
+      const he = (g.elfs || []).find(e => e.id === elfId);
+      if (he) he.new_inelligence_flag = true;
+    }
+    if (!isFriend) {
+      user.bell_num = (user.bell_num || 0) + 1;
+    }
+    return {
+      elf_id: elfId,
+      type: pickedType,
+      content: 'secret_' + pickedType,
+      bell_num: user.bell_num || 0,
+      repetition: false,
+      props: [],
+    };
+  }
+  // 该精灵 7 条情报已全部解锁 → 掉金币气泡补偿 50 晶石
+  const coinProps = [{ id: 800, num: 50 }];
+  grantRewards(user, coinProps);
+  return {
+    elf_id: elfId,
+    type: 1,
+    content: 'repeat',
+    bell_num: user.bell_num || 0,
+    repetition: true,
+    props: coinProps,
+  };
+}
+
 function loadSave() {
   try {
     if (!fs.existsSync(SAVE_PATH)) return;
@@ -514,6 +586,19 @@ function tickTimers() {
   if (user.incubated && user.incubated.incubated_egg_id > 0 && user.incubated.remain_seconds > 0) {
     user.incubated.remain_seconds = Math.max(0, user.incubated.remain_seconds - elapsed);
     user.incubated_secs = user.incubated.remain_seconds;
+  }
+
+  // 4. 首页精灵互动冷却倒计时（归零后自动恢复互动气泡）
+  if (Array.isArray(user.show_elfs)) {
+    for (const se of user.show_elfs) {
+      if (!se.interact_status && se.interact_cd_secs > 0) {
+        se.interact_cd_secs = Math.max(0, se.interact_cd_secs - elapsed);
+        if (se.interact_cd_secs === 0) {
+          se.interact_status = true;
+          se.interact_type = INTERACT_FOOD_POOL[Math.floor(Math.random() * INTERACT_FOOD_POOL.length)];
+        }
+      }
+    }
   }
 }
 
@@ -993,35 +1078,34 @@ function handleApi(method, reqPath, body, query) {
 
   // ==================== 精灵养成：互动 / 进化 / 首页 / 陪答 / 头像 ====================
 
-  // POST /trainer/interact — 摸头或喂食互动，真实加经验并按官方表升级
+  // POST /trainer/interact — 摸头或喂食互动（带冷却防无限刷 + 真实爆情报卡/铃铛或金币气泡）
   if (p === 'trainer/interact' && m === 'POST') {
     if (!user) return [200, {}];
     const elfId = Number(body && body.elf_id);
     const showElf = (user.show_elfs || []).find(e => e.elf_id === elfId);
+    if (showElf && showElf.interact_status === false) {
+      return [400, { error_code: '500060702', error_message: '该精灵刚互动过，请稍后再来~' }];
+    }
     const needFood = showElf && showElf.interact_type > 0 ? showElf.interact_type : 0;
     if (needFood > 0) {
-      if (getBlockCount(user, needFood) > 0) {
-        addRewardItem(user, needFood, -1);
+      if (getBlockCount(user, needFood) <= 0) {
+        return [400, { error_code: '500060701', error_message: '食物不足' }];
       }
+      addRewardItem(user, needFood, -1);
     }
     const gainExp = needFood > 0 ? 40 : 20;
     const levelUp = addElfExp(user, elfId, gainExp);
-    user.bell_num = (user.bell_num || 0) + 1;
     if (showElf) {
-      showElf.interact_status = true;
+      showElf.interact_status = false;
       showElf.interact_type = 0;
+      showElf.interact_cd_secs = INTERACT_COOLDOWN_SECS;
     }
+    const drop = rollInteractIntelligence(user, elfId, { isFriend: false });
     syncSessionAndSave();
-    return [200, {
-      elf_id: elfId,
-      type: 0,
-      content: 'none',
-      bell_num: user.bell_num,
-      repetition: false,
-      props: [],
+    return [200, Object.assign(drop, {
       exp: gainExp,
       elf_level_up: levelUp,
-    }];
+    })];
   }
 
   // POST /trainer/user/advanced_elf — 精灵进化进阶
@@ -1063,8 +1147,9 @@ function handleApi(method, reqPath, body, query) {
         fatigue_secs: src.fatigue_secs || 0,
         exp: src.exp || 0,
         level: src.level || 1,
-        interact_status: true,
+        interact_status: existingShow ? (existingShow.interact_status !== false) : true,
         interact_type: existingShow ? (existingShow.interact_type || 0) : 0,
+        interact_cd_secs: existingShow ? (existingShow.interact_cd_secs || 0) : 0,
       };
     });
     user.show_elfs = newShow;
@@ -1137,15 +1222,7 @@ function handleApi(method, reqPath, body, query) {
       const rest = match[2];
       if (!Array.isArray(user.intelligence)) user.intelligence = [];
       if (rest === 'intelligence' && m === 'GET') {
-        const ALL_TYPES = [1, 2, 3, 4, 5, 6, 7];
-        let list = user.intelligence.filter(i => i.elf_id === elfId);
-        const have = new Set(list.map(i => i.type));
-        for (const t of ALL_TYPES) {
-          if (!have.has(t)) {
-            user.intelligence.push({ elf_id: elfId, type: t, new_flag: true, exp: 0 });
-          }
-        }
-        list = user.intelligence.filter(i => i.elf_id === elfId);
+        const list = user.intelligence.filter(i => i.elf_id === elfId);
         return [200, JSON.parse(JSON.stringify(list))];
       }
       const tm = rest.match(/^(\d+)$/);
@@ -1309,7 +1386,7 @@ function handleApi(method, reqPath, body, query) {
     return [200, { remain_seconds: duration }];
   }
 
-  // POST /trainer/incubated/accelerate — 花金币加速孵化（每次缩减 2 小时，减完即 0）
+  // POST /trainer/incubated/accelerate — 花金币加速孵化（严格对齐官方弹窗：每次减 1 小时 3600s，费用 base * 2^acceTimes）
   if (p === 'trainer/incubated/accelerate' && m === 'POST') {
     if (!user || !user.incubated || !user.incubated.incubated_egg_id) {
       return [200, { remain_seconds: 0 }];
@@ -1317,26 +1394,66 @@ function handleApi(method, reqPath, body, query) {
     const inc = user.incubated;
     const baseCost = getEggBaseAccelCost(inc.incubated_egg_id);
     const cost = baseCost * Math.pow(2, inc.acceTimes || 0);
+    if ((user.gold || 0) < cost) {
+      return [400, { error_code: '500060501', error_message: '源码晶石不足，无法加速' }];
+    }
     user.gold = Math.max(0, (user.gold || 0) - cost);
     inc.acceTimes = (inc.acceTimes || 0) + 1;
-    // 每次加速减少 2 小时（7200s），也可以快速点几次直接孵完
-    inc.remain_seconds = Math.max(0, (inc.remain_seconds || 0) - 7200);
+    // 对齐客户端提示："是否花费 X 源码晶石减少 1 小时孵化时间？"
+    inc.remain_seconds = Math.max(0, (inc.remain_seconds || 0) - 3600);
     user.incubated_secs = inc.remain_seconds;
     syncSessionAndSave();
-    return [200, { remain_seconds: inc.remain_seconds, gold: user.gold }];
+    return [200, { remain_seconds: inc.remain_seconds, gold: user.gold, acceTimes: inc.acceTimes }];
   }
 
-  // POST /trainer/incubated/open — 收获孵出精灵（优先 GM 定向，否则按官方蛋池抽取）
+  // POST /trainer/incubated/open — 收获孵出精灵（区分新精灵 NEW 与重复精灵转经验/金币，不再错误爆 NEW）
   if (p === 'trainer/incubated/open' && m === 'POST') {
-    if (!user) return [200, { rewards: [], reward_elfs: [] }];
+    if (!user) return [200, { rewards: [], reward_elfs: [], repeat_elf: null }];
     const inc = user.incubated || {};
     const eggId = inc.incubated_egg_id || Number(body && body.egg_id) || 0;
-    if (!eggId) return [200, { rewards: [], reward_elfs: [] }];
+    if (!eggId) return [200, { rewards: [], reward_elfs: [], repeat_elf: null }];
 
     const { fixedRewards, pickedElfId } = rollEggGasha(eggId, user);
     const elfId = inc.result_elf_id || pickedElfId;
-    const now = grantElf(user, elfId, inc.result_group_id || 0);
     grantRewards(user, fixedRewards);
+
+    // 判定是否已拥有（含直接拥有、或同进化链已进化形态）
+    const ownedDirect = (user.elfs || []).find(e => e.elf_id === elfId);
+    const ownedSameLine = !ownedDirect && elfId < 9000
+      ? (user.elfs || []).find(e => e.elf_id < 9000 && Math.floor(e.elf_id / 10) === Math.floor(elfId / 10))
+      : null;
+    const targetOwned = ownedDirect || ownedSameLine;
+    const inHandbook = (user.handbook || []).some(g => (g.elfs || []).some(e => e.id === elfId));
+
+    let rewardElfs = [];
+    let repeatElf = null;
+
+    if (targetOwned || inHandbook) {
+      // 重复精灵：绝不放入 reward_elfs（否则客户端必弹 NEW!），改为 repeat_elf 转经验或满级补金币
+      const sp = gameData.sprites && gameData.sprites[String(elfId)];
+      const grade = (sp && sp.grade) || 1;
+      const bonusVal = grade >= 3 ? 500 : (grade === 2 ? 300 : 200);
+      const maxLv = getExpTable()[getExpTable().length - 1].level;
+      if (targetOwned && (targetOwned.level || 1) < maxLv) {
+        const lu = addElfExp(user, targetOwned.elf_id, bonusVal);
+        repeatElf = {
+          repeat_elf_id: elfId,
+          reward_exp: bonusVal,
+          level_up: lu,
+          reward_gold: 0,
+        };
+      } else {
+        addRewardItem(user, 800, bonusVal);
+        repeatElf = {
+          repeat_elf_id: elfId,
+          reward_exp: 0,
+          reward_gold: bonusVal,
+        };
+      }
+    } else {
+      const now = grantElf(user, elfId, inc.result_group_id || 0);
+      rewardElfs = [{ elf_id: elfId, get_time: now }];
+    }
 
     inc.incubated_egg_id = 0;
     inc.remain_seconds = 0;
@@ -1344,7 +1461,7 @@ function handleApi(method, reqPath, body, query) {
     inc.result_elf_id = 0;
     user.incubated_secs = 0;
     syncSessionAndSave();
-    return [200, { rewards: fixedRewards, reward_elfs: [{ elf_id: elfId, get_time: now }] }];
+    return [200, { rewards: fixedRewards, reward_elfs: rewardElfs, repeat_elf: repeatElf }];
   }
 
   // ==================== 家具系统（列表 / 展示 / 图纸 / 合成 / 摆放） ====================
@@ -1588,6 +1705,7 @@ function handleApi(method, reqPath, body, query) {
     return [200, list];
   }
   if (p === 'trainer/friendships/home' && m === 'GET') {
+    if (user) refreshFriendDailyState(user);
     const fid = Number(q.friend_id);
     const f = (user && user.friends || []).find(x => x.user_id === fid) || (user && user.friends && user.friends[0]);
     if (!f) return [200, {}];
@@ -1632,12 +1750,23 @@ function handleApi(method, reqPath, body, query) {
     return [200, 1];
   }
   if (p === 'trainer/friendships/stroke' && m === 'POST') {
+    if (user) refreshFriendDailyState(user);
+    const fid = Number(body && body.friend_id);
+    const elfId = Number(body && body.elf_id);
+    const f = (user && user.friends || []).find(x => x.user_id === fid);
+    const fElf = f && Array.isArray(f.show_elfs) ? f.show_elfs.find(e => e.elf_id === elfId) : null;
+    if (fElf && fElf.enable_stroke === false) {
+      return [400, { error_code: '500060801', error_message: '今天已经抚摸过这只好友精灵啦~' }];
+    }
+    if (fElf) fElf.enable_stroke = false;
     const rewards = [{ id: 5203, num: 1 }, { id: 800, num: 50 }];
+    let bellInfo = { elf_id: elfId, type: 0, content: 'none', bell_num: (user && user.bell_num) || 0, repetition: false, props: [] };
     if (user) {
       grantRewards(user, rewards);
+      bellInfo = rollInteractIntelligence(user, elfId, { isFriend: true });
       syncSessionAndSave();
     }
-    return [200, { exp: 15, rewards, bell_info: { type: 0 } }];
+    return [200, { exp: 15, rewards, bell_info: bellInfo }];
   }
   if (p === 'trainer/friendships/accelerate' && m === 'POST') {
     const uid = Number(body && body.user_id);
