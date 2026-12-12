@@ -47,6 +47,7 @@ function readWallet() {
       egg_list: normalizeEggList(raw.egg_list),
       dice: typeof raw.dice === 'number' ? Math.max(0, raw.dice) : DEFAULT_DICE,
       pending_items: Array.isArray(raw.pending_items) ? raw.pending_items : [],
+      pending_mails: Array.isArray(raw.pending_mails) ? raw.pending_mails : [],
       updatedAt: raw.updatedAt || null,
     };
   } catch (e) {
@@ -63,12 +64,16 @@ function writeWallet(wallet) {
     const pendingItems = Array.isArray(wallet.pending_items)
       ? wallet.pending_items
       : (prev && Array.isArray(prev.pending_items) ? prev.pending_items : []);
+    const pendingMails = Array.isArray(wallet.pending_mails)
+      ? wallet.pending_mails
+      : (prev && Array.isArray(prev.pending_mails) ? prev.pending_mails : []);
     const out = {
       gold: Math.max(0, Number(wallet.gold) || 0),
       nick: String(wallet.nick || ''),
       egg_list: normalizeEggList(wallet.egg_list),
       dice: diceVal,
       pending_items: pendingItems,
+      pending_mails: pendingMails,
       updatedAt: new Date().toISOString(),
     };
     fs.writeFileSync(WALLET_PATH, JSON.stringify(out, null, 2));
@@ -151,8 +156,47 @@ function pullIntoUser(user, brand) {
       }
     }
     if (absorbed) {
-      writeWallet(Object.assign({}, w, { pending_items: [] }));
+      w.pending_items = [];
     }
+  }
+
+  // 跨端官服原版邮件队列（大富翁 mail_type=1 / 通天塔 mail_type=8）注入源码精灵邮箱，供进大厅自动弹窗领取
+  if (brand === 'trainer' && Array.isArray(w.pending_mails) && w.pending_mails.length > 0) {
+    if (!Array.isArray(user.mails)) user.mails = [];
+    let maxId = user.mails.reduce((mx, m) => Math.max(mx, Number(m && m.id) || 0), 900000);
+    const nowSec = Math.floor(Date.now() / 1000);
+    for (const pm of w.pending_mails) {
+      if (!pm || !Array.isArray(pm.reward_items) || pm.reward_items.length === 0) continue;
+      maxId += 1;
+      const mailObj = {
+        id: maxId,
+        mail_type: Number(pm.mail_type) || 1,
+        title: String(pm.title || '定制课活动中心奖励'),
+        content: String(pm.content || '恭喜你通过定制课客户端获得以下奖励，请查收~'),
+        reward_items: pm.reward_items.map(ri => ({
+          prop_id: Number(ri.prop_id || ri.id || 0),
+          num: Math.max(1, Number(ri.num || ri.count || 1)),
+        })).filter(ri => ri.prop_id > 0),
+        sendtime: Number(pm.sendtime) || nowSec,
+        expiretime: pm.expiretime !== undefined ? Number(pm.expiretime) : (Number(pm.mail_type) === 8 ? 7 : 10000),
+        accepted: 0,
+      };
+      if (Array.isArray(pm.wallet_credited_ids) && pm.wallet_credited_ids.length > 0) {
+        mailObj._wallet_credited_ids = pm.wallet_credited_ids.map(Number);
+      }
+      if (mailObj.reward_items.length > 0) {
+        user.mails.unshift(mailObj);
+        absorbed = true;
+      }
+    }
+    w.pending_mails = [];
+  }
+
+  if (absorbed) {
+    writeWallet(Object.assign({}, w, {
+      pending_items: w.pending_items || [],
+      pending_mails: w.pending_mails || [],
+    }));
   }
   return absorbed;
 }
@@ -167,7 +211,41 @@ function pushFromUser(user, brand) {
     egg_list: extractUserEggs(user, brand),
     dice: prev ? prev.dice : DEFAULT_DICE,
     pending_items: prev && Array.isArray(prev.pending_items) ? prev.pending_items : [],
+    pending_mails: prev && Array.isArray(prev.pending_mails) ? prev.pending_mails : [],
   });
+}
+
+// 投递一封跨端官服原版邮件（mail_type=1 定制课/大富翁，mail_type=8 通天塔）
+function enqueueMail({ mail_type = 1, title, content, expiretime, reward_items = [], wallet_credited_ids = [] } = {}) {
+  const cleanItems = (Array.isArray(reward_items) ? reward_items : [])
+    .map(ri => ({
+      prop_id: Number(ri.prop_id || ri.id || 0),
+      num: Math.max(1, Number(ri.num || ri.count || 1)),
+    }))
+    .filter(ri => ri.prop_id > 0);
+  if (cleanItems.length === 0) return readWallet();
+
+  const cur = readWallet() || {
+    gold: 2000,
+    nick: '彪悍勇猛白日海',
+    egg_list: normalizeEggList([]),
+    dice: DEFAULT_DICE,
+    pending_items: [],
+    pending_mails: [],
+  };
+  const nextMails = Array.isArray(cur.pending_mails) ? cur.pending_mails.slice() : [];
+  nextMails.push({
+    mail_type: Number(mail_type) || 1,
+    title: title || (Number(mail_type) === 8 ? '通天塔奖励' : '定制课活动中心奖励'),
+    content: content || (Number(mail_type) === 8
+      ? '训练师真厉害！这是你在通天塔答题获得的奖励，请收下~'
+      : '恭喜你通过定制课客户端获得以下奖励，请查收~'),
+    expiretime: expiretime !== undefined ? Number(expiretime) : (Number(mail_type) === 8 ? 7 : 10000),
+    sendtime: Math.floor(Date.now() / 1000),
+    reward_items: cleanItems,
+    wallet_credited_ids: Array.isArray(wallet_credited_ids) ? wallet_credited_ids.map(Number) : [],
+  });
+  return writeWallet(Object.assign({}, cur, { pending_mails: nextMails }));
 }
 
 // 跨端原子增量发奖（供大富翁、通天塔排位/过关、源码精灵日常直接调用）
@@ -233,6 +311,7 @@ function resetWallet(user, brand) {
       egg_list: extractUserEggs(user, brand),
       dice: DEFAULT_DICE,
       pending_items: [],
+      pending_mails: [],
     });
   } else if (fs.existsSync(WALLET_PATH)) {
     try { fs.unlinkSync(WALLET_PATH); } catch (e) {}
@@ -247,6 +326,7 @@ module.exports = {
   pullIntoUser,
   pushFromUser,
   grantReward,
+  enqueueMail,
   consumeDice,
   resetWallet,
   normalizeEggList,

@@ -1093,21 +1093,26 @@ function handleApi(method, reqPath, body, query) {
     return [200, user || {}];
   }
   if (p === 'trainer/user/redpoint') {
-    const hasUnreadMail = !!(user && Array.isArray(user.mails) && user.mails.some(mail => mail.accepted === 0));
+    const mails = (user && Array.isArray(user.mails)) ? user.mails : [];
+    const hasClassMail = mails.some(mail => mail.accepted === 0 && mail.mail_type === 1);
+    const hasTobMail = mails.some(mail => mail.accepted === 0 && mail.mail_type === 8);
+    const hasRocketMail = mails.some(mail => mail.accepted === 0 && mail.mail_type === 10);
+    const hasNewRetailMail = mails.some(mail => mail.accepted === 0 && mail.mail_type === 11);
+    const hasNormalMail = mails.some(mail => mail.accepted === 0 && ![1, 8, 10, 11].includes(mail.mail_type));
     const canSign = !!(user && user.current_day_sign_status !== 'HAS_SIGNED');
     const eggReady = !!(user && user.incubated && user.incubated.incubated_egg_id > 0 && user.incubated.remain_seconds <= 0);
     return [200, {
       intelligence: false,
-      mail: hasUnreadMail,
+      mail: hasNormalMail,
       egg: eggReady,
       sign: canSign,
       ad: false,
       answer: true,
       notice: false,
-      class_mail: false,
-      tob_mail: false,
-      rocket_mail: false,
-      newretail_mail: false,
+      class_mail: hasClassMail,
+      tob_mail: hasTobMail,
+      rocket_mail: hasRocketMail,
+      newretail_mail: hasNewRetailMail,
     }];
   }
   if (p === 'trainer/elf/shows') {
@@ -1776,22 +1781,35 @@ function handleApi(method, reqPath, body, query) {
 
   // ---- 邮件系统 ----
   if (p === 'trainer/mail/info' && m === 'GET') {
-    return [200, user ? JSON.parse(JSON.stringify(user.mails || [])) : []];
+    if (!user) return [200, []];
+    const out = (user.mails || []).map(mail => {
+      const copy = Object.assign({}, mail);
+      delete copy._wallet_credited_ids;
+      return copy;
+    });
+    return [200, out];
   }
 
   if (p === 'trainer/mail/active_all' && m === 'POST') {
     if (!user) return [200, []];
-    const mailType = body && body.mail_type;
-    const collected = [];
+    const mailType = body && body.mail_type !== undefined ? Number(body.mail_type) : undefined;
+    const mergedMap = new Map();
     for (const mail of (user.mails || [])) {
       if (mail.accepted === 1) continue;
       if (mailType !== undefined && mailType !== 99 && mail.mail_type !== mailType) continue;
       mail.accepted = 1;
+      const credited = new Set(Array.isArray(mail._wallet_credited_ids) ? mail._wallet_credited_ids.map(Number) : []);
       for (const ri of (mail.reward_items || [])) {
-        addRewardItem(user, ri.prop_id, ri.num);
-        collected.push({ id: ri.prop_id, num: ri.num });
+        const pid = Number(ri.prop_id);
+        const cnt = Math.max(1, Number(ri.num) || 1);
+        if (!credited.has(pid)) {
+          addRewardItem(user, pid, cnt);
+        }
+        mergedMap.set(pid, (mergedMap.get(pid) || 0) + cnt);
       }
+      delete mail._wallet_credited_ids;
     }
+    const collected = Array.from(mergedMap.entries()).map(([id, num]) => ({ id, num }));
     syncSessionAndSave();
     return [200, collected];
   }
@@ -1812,9 +1830,13 @@ function handleApi(method, reqPath, body, query) {
       const mail = (user.mails || []).find(x => x.id === mailId);
       if (mail && mail.accepted === 0) {
         mail.accepted = 1;
+        const credited = new Set(Array.isArray(mail._wallet_credited_ids) ? mail._wallet_credited_ids.map(Number) : []);
         for (const ri of (mail.reward_items || [])) {
-          addRewardItem(user, ri.prop_id, ri.num);
+          if (!credited.has(Number(ri.prop_id))) {
+            addRewardItem(user, ri.prop_id, ri.num);
+          }
         }
+        delete mail._wallet_credited_ids;
         syncSessionAndSave();
       }
       return [200, 1];

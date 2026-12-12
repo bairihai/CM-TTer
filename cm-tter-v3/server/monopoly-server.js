@@ -270,18 +270,30 @@ function rollDice(fixedPoint) {
   const tile = activeTiles[nextIndex - 1];
   let walletAfter = null;
   if (tile) {
-    if (tile.kind === 'gold') {
-      walletAfter = sharedWallet.grantReward({ gold: tile.amount });
-    } else if (tile.kind === 'egg' || tile.kind === 'palace_egg') {
-      walletAfter = sharedWallet.grantReward({ eggs: [{ egg_id: tile.itemId, count: tile.amount }] });
-    } else if (tile.kind === 'block') {
-      walletAfter = sharedWallet.grantReward({ items: [{ kind: 'block', id: tile.itemId, count: tile.amount }] });
-    } else if (tile.kind === 'ticket') {
-      walletAfter = sharedWallet.grantReward({ items: [{ kind: 'ticket', id: tile.itemId, count: tile.amount }] });
-    } else if (tile.kind === 'drawing') {
-      walletAfter = sharedWallet.grantReward({ items: [{ kind: 'drawing', id: tile.itemId, count: tile.amount }] });
-    } else if (tile.kind === 'dice') {
+    if (tile.kind === 'dice') {
       walletAfter = sharedWallet.grantReward({ dice: tile.amount });
+    } else {
+      // 1:1 对齐编程猫官服：大富翁奖品统一投递 mail_type=1（定制课活动中心奖励）跨端邮件，
+      // 玩家切回源码精灵大厅时由 redpoint.class_mail 自动调 /mail/active_all 弹出 ShowAwardLayer 领奖大框并入包留档
+      let propId = 0;
+      if (tile.kind === 'gold') propId = 800;
+      else if (tile.kind === 'egg' || tile.kind === 'palace_egg') propId = Number(tile.itemId) || 0;
+      else if (tile.kind === 'block') propId = Number(tile.itemId) || 0;
+      else if (tile.kind === 'ticket') propId = 301;
+      else if (tile.kind === 'drawing') {
+        const rawId = Number(tile.itemId) || 0;
+        // 原版 AwardItem.setUi 仅对 6xxx 显示蓝色「图纸」角标与蓝图封面，addRewardItem 自动映射 6xxx → 7xxx
+        propId = rawId >= 7000 && rawId < 8000 ? (rawId - 1000) : rawId;
+      }
+      if (propId > 0) {
+        walletAfter = sharedWallet.enqueueMail({
+          mail_type: 1,
+          title: '定制课活动中心奖励',
+          content: '恭喜你通过定制课客户端获得以下奖励，请查收~',
+          expiretime: 10000,
+          reward_items: [{ prop_id: propId, num: Math.max(1, Number(tile.amount) || 1) }],
+        });
+      }
     }
     state.records.unshift({
       month: currentMonthKey(),

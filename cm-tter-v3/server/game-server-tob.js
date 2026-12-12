@@ -968,6 +968,23 @@ function handleApi(method, reqPath, body, query) {
       if (pass && firstChest && (playedLevel === 1 || playedLevel % 4 === 0)) {
         sharedWallet.grantReward({ dice: 1 });
       }
+      // 1:1 对齐官服：通天塔首通宝箱同步投递 mail_type=8（通天塔奖励）邮件，切回源码精灵大厅自动弹 ShowAwardLayer（标记已计入钱包防双发）
+      if (pass && firstChest) {
+        const mailItems = [{ prop_id: 800, num: 100 }];
+        const creditedIds = [800];
+        if (rewardEggId) {
+          mailItems.push({ prop_id: rewardEggId, num: 1 });
+          creditedIds.push(rewardEggId);
+        }
+        sharedWallet.enqueueMail({
+          mail_type: 8,
+          title: '通天塔奖励',
+          content: '训练师真厉害！这是你在通天塔答题获得的奖励，请收下~',
+          expiretime: 7,
+          reward_items: mailItems,
+          wallet_credited_ids: creditedIds,
+        });
+      }
     } else if (pass) {
       nextLevel = playedLevel + 1;
       firstChest = true;
@@ -1189,6 +1206,28 @@ function handleApi(method, reqPath, body, query) {
         sharedWallet.pullIntoUser(user, 'tob');
       }
       syncSessionAndSave();
+      if (status === 'WIN' || doctorEggGranted) {
+        const mailItems = [];
+        const creditedIds = [];
+        if (status === 'WIN') {
+          mailItems.push({ prop_id: 800, num: 150 });
+          creditedIds.push(800);
+        }
+        if (doctorEggGranted) {
+          mailItems.push({ prop_id: 219, num: 1 });
+          creditedIds.push(219);
+        }
+        sharedWallet.enqueueMail({
+          mail_type: 8,
+          title: '通天塔奖励',
+          content: doctorEggGranted
+            ? '恭喜晋级通天塔排位赛博士1段！这是你的专属【卓越派派龟】与排位胜利奖励，请收下~'
+            : '训练师真厉害！这是你在通天塔排位赛获胜的奖励，请收下~',
+          expiretime: 7,
+          reward_items: mailItems,
+          wallet_credited_ids: creditedIds,
+        });
+      }
     }
     qualifierMatchState = null;
 
@@ -1289,8 +1328,29 @@ function handleApi(method, reqPath, body, query) {
       gainedDice = user.checkin_day === 7 ? 1 : 0;
       if (gainedDice > 0 || rewardEggs.length > 0) {
         sharedWallet.grantReward({ dice: gainedDice, eggs: rewardEggs });
+        sharedWallet.pullIntoUser(user, 'tob');
       }
       syncSessionAndSave();
+      const mailItems = [];
+      const creditedIds = [];
+      if (gainedGold > 0) {
+        mailItems.push({ prop_id: 800, num: gainedGold });
+        creditedIds.push(800);
+      }
+      if (rewardEggs.length > 0) {
+        mailItems.push({ prop_id: 201, num: 1 });
+        creditedIds.push(201);
+      }
+      if (mailItems.length > 0) {
+        sharedWallet.enqueueMail({
+          mail_type: 8,
+          title: '通天塔奖励',
+          content: '训练师真厉害！这是你在通天塔每日签到获得的奖励，请收下~',
+          expiretime: 7,
+          reward_items: mailItems,
+          wallet_credited_ids: creditedIds,
+        });
+      }
     }
     return [200, { ok: true, gold: gainedGold, dice: gainedDice }];
   }
@@ -1309,6 +1369,14 @@ function handleApi(method, reqPath, body, query) {
       user.has_score_reward = false;
       user.gold = (user.gold || 0) + 500;
       syncSessionAndSave();
+      sharedWallet.enqueueMail({
+        mail_type: 8,
+        title: '通天塔奖励',
+        content: '训练师真厉害！这是你在通天塔积分活动获得的奖励，请收下~',
+        expiretime: 7,
+        reward_items: [{ prop_id: 800, num: 500 }],
+        wallet_credited_ids: [800],
+      });
     }
     return [200, { ok: true, awards: [{ id: 1001, num: 500 }] }];
   }

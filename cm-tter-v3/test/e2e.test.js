@@ -463,12 +463,20 @@ async function run() {
       const stTrainer = (await req('GET', '/__status')).json;
       assert.strictEqual(stTrainer.brand.id, 'trainer');
 
-      // 验证源码精灵实时到账 +100 晶石、+1 颗 201 蛋、且昵称同步
+      // 验证源码精灵实时到账 +100 晶石、+1 颗 201 蛋、且昵称同步，同时触发原版 tob_mail (mail_type=8) 自动弹窗且绝不双发
+      const rpTob = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/redpoint'))).json;
+      assert.strictEqual(rpTob.tob_mail, true, '通天塔首通宝箱回源码精灵应触发 redpoint.tob_mail=true');
+      const tobPopup = (await req('POST', pUrl('https://api.codemao.cn/trainer/mail/active_all'), { mail_type: 8 })).json;
+      assert.ok(tobPopup.some(x => x.id === 800 && x.num === 100), '通天塔自动领弹窗应包含 100 晶石');
+      assert.ok(tobPopup.some(x => x.id === 201 && x.num === 1), '通天塔自动领弹窗应包含 201 源码蛋');
+      const rpTobAfter = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/redpoint'))).json;
+      assert.strictEqual(rpTobAfter.tob_mail, false);
+
       const t1 = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/get_info'))).json;
       const inc1 = (await req('GET', pUrl('https://api.codemao.cn/trainer/incubated/info'))).json;
-      assert.strictEqual(t1.gold, goldBefore + 100);
+      assert.strictEqual(t1.gold, goldBefore + 100, 'tob_mail 自动领不得双倍加晶石');
       assert.strictEqual(t1.nick, '双端旅者');
-      assert.strictEqual(inc1.egg_list.find(e => e.egg_id === 201).count, egg201Before + 1);
+      assert.strictEqual(inc1.egg_list.find(e => e.egg_id === 201).count, egg201Before + 1, 'tob_mail 自动领不得双倍加蛋');
     });
 
     console.log('\n[4/5] 源码大富翁（51 格官服原版棋盘）与源码精灵背包/孵蛋联动测试');
@@ -524,24 +532,42 @@ async function run() {
       assert.strictEqual(roll3.data.boardIndex, 4);
       assert.strictEqual(roll3.data.gift.itemId, 201);
 
-      // 4) 补 2 个骰子：掷 1 点踩中 #05 源码晶石 ×1000（验证双窗口并发写盘不会倒灌吞晶石）
-      //    再掷 3 点踩中 #08 星期五家具图纸 (7045) → 源码精灵家具页立刻变为 status=1 待激活
+      // 4) 补 2 个骰子：掷 1 点踩中 #05 源码晶石 ×1000，再掷 3 点踩中 #08 星期五家具图纸 (6045)
       await req('POST', '/api/monopoly/grant_dice', { amount: 2 });
       const goldBeforeRoll = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/get_info'))).json.gold;
       const roll4 = (await req('PATCH', '/v2/activity-chess/dices/users/roll', { point: 1 })).json;
       assert.strictEqual(roll4.data.boardIndex, 5);
       assert.strictEqual(roll4.data.gift.itemId, 800);
-      // 不先调 get_info，直接在源码精灵触发写操作（摸精灵），验证不会把旧金币倒灌覆盖大富翁刚发的 +1000
+      // 源码精灵侧先触发一次写操作（摸精灵），验证不会丢失尚未领取的跨端邮件
       await req('POST', pUrl('https://api.codemao.cn/trainer/interact'), { elf_id: 1021 });
-      const goldAfterInteract = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/get_info'))).json.gold;
-      assert.ok(goldAfterInteract >= goldBeforeRoll + 1000, '源码精灵写盘不得倒灌覆盖大富翁刚发放的晶石');
 
       const roll5 = (await req('PATCH', '/v2/activity-chess/dices/users/roll', { point: 3 })).json;
       assert.strictEqual(roll5.data.boardIndex, 8);
       assert.strictEqual(roll5.data.gift.itemId, 7045);
+
+      // 5) 模拟切回源码精灵大厅：redpoint.class_mail=true → 自动调 /mail/active_all(mail_type=1) 弹 ShowAwardLayer 并正式入包留档
+      const rpClass = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/redpoint'))).json;
+      assert.strictEqual(rpClass.class_mail, true, '大富翁投递奖励后应点亮 redpoint.class_mail');
+      const popupAwards = (await req('POST', pUrl('https://api.codemao.cn/trainer/mail/active_all'), { mail_type: 1 })).json;
+      assert.ok(popupAwards.some(a => a.id === 102 && a.num === 10), '弹窗应含控制积木×10');
+      assert.ok(popupAwards.some(a => a.id === 301 && a.num === 3), '弹窗应含答题券×3');
+      assert.ok(popupAwards.some(a => a.id === 201 && a.num === 1), '弹窗应含普通源码蛋×1');
+      assert.ok(popupAwards.some(a => a.id === 800 && a.num === 1000), '弹窗应含源码晶石×1000');
+      assert.ok(popupAwards.some(a => a.id === 6045 && a.num === 1), '弹窗应使用官服 6045 图纸 ID 渲染蓝图封面');
+      const rpClassAfter = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/redpoint'))).json;
+      assert.strictEqual(rpClassAfter.class_mail, false);
+
+      // 校验邮箱留档（accepted=1，且不含内部字段）
+      const mailList = (await req('GET', pUrl('https://api.codemao.cn/trainer/mail/info'))).json;
+      const classMails = mailList.filter(m => m.mail_type === 1 && m.title === '定制课活动中心奖励');
+      assert.ok(classMails.length >= 5 && classMails.every(m => m.accepted === 1 && m._wallet_credited_ids === undefined));
+
+      // 校验源码精灵晶石、家具星期五、积木、答题券、源码蛋全部精准到账
+      const goldAfterClaim = (await req('GET', pUrl('https://api.codemao.cn/trainer/user/get_info'))).json.gold;
+      assert.ok(goldAfterClaim >= goldBeforeRoll + 1000, '领取大富翁邮件后晶石应精准 +1000');
       const furnAfterRoll = (await req('GET', pUrl('https://api.codemao.cn/trainer/furniture'))).json;
       const fFriday = furnAfterRoll.find(x => x.furniture_id === 7045);
-      assert.ok(fFriday && fFriday.status === 1 && fFriday.need_props.length === 3, '大富翁踩中星期五图纸后家具页应立刻变为 status=1 且附带 3 个 need_props');
+      assert.ok(fFriday && fFriday.status === 1 && fFriday.need_props.length === 3, '大富翁星期五图纸领完邮件后家具页应变为 status=1 且附带 3 个 need_props');
 
       // 查询月度奖品记录
       const rec = (await req('GET', '/v2/activity-chess/gift-records/monthly?page=1&limit=5')).json;
