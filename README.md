@@ -1,7 +1,7 @@
 # CM-TTer（源码精灵 & 通天塔 本地私服）
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/version-3.1.0-f5b942)](#)
+[![Version](https://img.shields.io/badge/version-3.1.1-f5b942)](https://github.com/bairihai/CM-TTer/releases/tag/v3.1.1)
 [![Platform](https://img.shields.io/badge/platform-Electron%2025.9.8-blue)](https://www.electronjs.org/)
 [![Node](https://img.shields.io/badge/node-%E5%8E%9F%E7%94%9F%20http-brightgreen)](https://nodejs.org/)
 [![🌐 项目官网](https://img.shields.io/badge/%F0%9F%8C%90%20%E9%A1%B9%E7%9B%AE%E5%AE%98%E7%BD%91-f5b942?style=flat-square)](https://bairihai.github.io/CM-TTer/)
