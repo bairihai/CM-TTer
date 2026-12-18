@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>CM-TTer · 源码精灵 & 通天塔 在线网页试玩版</title>
+<title>编程猫·重逢 · 源码精灵 & 通天塔 在线试玩</title>
 <link rel="icon" type="image/png" href="/icon.png" />
 <style>
   :root {
@@ -181,8 +181,8 @@
 <div class="shell" id="shell">
   <header class="topbar">
     <div class="brand">
-      <img src="/icon.png" alt="CM-TTer" onerror="this.style.display='none'" />
-      <span>CM-TTer</span>
+      <img src="/icon.png" alt="编程猫·重逢" onerror="this.style.display='none'" />
+      <span>编程猫·重逢</span>
       <span class="pill">WEB 试玩版</span>
     </div>
 
@@ -191,17 +191,17 @@
       <button class="nav-btn" data-game="monopoly">🎲 官服大富翁</button>
       <button class="nav-btn" data-game="monopoly-lite">⚡ 极速大富翁</button>
       <button class="nav-btn" data-game="tob">🗼 通天塔</button>
+      <button class="nav-btn" data-game="desktop">📦 桌面完整版</button>
     </nav>
 
     <div class="right">
       <button class="tool-btn" id="btn-gm-drawer">⚙ GM / 存档</button>
-      <button class="tool-btn" id="btn-reload-game" title="刷新当前游戏视图">🔄</button>
+      <button class="tool-btn" id="btn-reload-game" title="刷新当前视图">🔄</button>
       <button class="tool-btn" id="btn-hide-bar" title="收起顶栏全屏游玩">▲</button>
-      <a class="tool-btn" href="https://github.com/bairihai/CM-TTer/releases/latest" target="_blank" rel="noopener">📦 桌面版</a>
     </div>
   </header>
 
-  <button class="floating-expand" id="btn-show-bar">▼ 展开 CM-TTer 顶栏</button>
+  <button class="floating-expand" id="btn-show-bar">▼ 展开「编程猫·重逢」顶栏</button>
 
   <main class="stage">
     <div class="boot-mask" id="boot-mask">
@@ -278,6 +278,7 @@
     monopoly: '/games/monopoly/#/activity_center',
     'monopoly-lite': '/games/monopoly-lite/',
     tob: '/games/tob/',
+    desktop: '/desktop.html',
   };
 
   let currentGame = 'trainer';

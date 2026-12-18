@@ -474,8 +474,8 @@ function generateGamePages(htmlCaptures) {
 }
 
 function copyShellFiles() {
-  console.log('[4/4] 复制大厅壳子、Service Worker 与图标 ...');
-  for (const fn of ['index.html', 'sw.js', 'vtime.js', 'web-bridge.js']) {
+  console.log('[4/4] 复制大厅壳子、桌面版展厅、Service Worker 与图标 ...');
+  for (const fn of ['index.html', 'desktop.html', 'sw.js', 'vtime.js', 'web-bridge.js']) {
     fs.copyFileSync(path.join(SRC_DIR, fn), path.join(DIST_DIR, fn));
   }
   const iconPng = path.join(V3_DIR, 'build', 'icon.png');

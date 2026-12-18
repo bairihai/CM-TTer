@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>编程猫·重逢 · 桌面完整版（CM-TTer）</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --bg-soft: #121926;
+    --card: #161f30;
+    --border: rgba(255, 255, 255, 0.10);
+    --text: #edf2fa;
+    --muted: #93a2b8;
+    --accent: #f5b942;
+    --accent-2: #4ec9b0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.6;
+  }
+  a { color: var(--accent-2); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 36px 24px 64px; }
+
+  .hero {
+    background:
+      radial-gradient(circle at 18% 0%, rgba(245, 185, 66, 0.14), transparent 45%),
+      radial-gradient(circle at 85% 20%, rgba(78, 201, 176, 0.12), transparent 45%),
+      var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 36px 28px;
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    background: rgba(245, 185, 66, 0.12);
+    border: 1px solid rgba(245, 185, 66, 0.35);
+    margin-bottom: 16px;
+  }
+  .hero h1 {
+    font-size: clamp(26px, 4.2vw, 40px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 12px;
+    background: linear-gradient(135deg, #fff 15%, var(--accent) 70%, var(--accent-2) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hero p {
+    color: var(--muted);
+    max-width: 680px;
+    margin: 0 auto 24px;
+    font-size: 14px;
+  }
+  .cta-row {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    cursor: pointer;
+  }
+  .btn:hover { text-decoration: none; transform: translateY(-1px); }
+  .btn-primary {
+    background: var(--accent);
+    color: #1a1206;
+    border-color: var(--accent);
+    box-shadow: 0 6px 20px rgba(245, 185, 66, 0.25);
+  }
+  .btn-primary:hover { box-shadow: 0 8px 26px rgba(245, 185, 66, 0.38); }
+  .btn-secondary {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text);
+  }
+  .btn-secondary:hover { background: rgba(255, 255, 255, 0.12); }
+  .sub-links { font-size: 12px; color: var(--muted); display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+
+  .sec-title { font-size: 18px; font-weight: 700; margin: 28px 0 14px; display: flex; align-items: center; gap: 8px; }
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 14px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .card .icon { font-size: 22px; margin-bottom: 8px; display: block; }
+  .card h3 { font-size: 15px; margin-bottom: 6px; color: var(--text); }
+  .card p { font-size: 13px; color: var(--muted); line-height: 1.55; }
+
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    font-size: 13px;
+  }
+  .compare-table th, .compare-table td {
+    padding: 11px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .compare-table th { background: rgba(255, 255, 255, 0.04); color: var(--accent); font-weight: 700; }
+  .compare-table tr:last-child td { border-bottom: none; }
+  .ok { color: var(--accent-2); font-weight: 600; }
+  .dim { color: var(--muted); }
+
+  .gallery-hero {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--card);
+    margin-bottom: 14px;
+  }
+  .gallery-hero img { width: 100%; display: block; }
+  .gallery-cap { padding: 10px 14px; font-size: 12px; color: var(--muted); text-align: center; }
+
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+  @media (max-width: 720px) { .gallery-grid { grid-template-columns: 1fr; } }
+  .shot {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--card);
+  }
+  .shot img { width: 100%; display: block; aspect-ratio: 16 / 10; object-fit: cover; }
+
+  .footer {
+    margin-top: 32px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <div class="hero-badge">🚀 桌面完整版 · CM-TTer v3.2.0 · 开源免费</div>
+    <h1>编程猫·重逢 桌面完整版</h1>
+    <p>
+      网页试玩版适合零安装快速重温核心玩法；如果你需要<strong>官服直连体验优化</strong>、<strong>通天塔本地 Python 真实判题</strong>、<strong>通天塔历史官网复活</strong>以及<strong>永久本地离线保存</strong>，推荐直接下载 Windows 桌面完整版——支持图形化安装向导与应用内自动更新。
+    </p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://github.com/bairihai/CM-TTer/releases/download/v3.2.0/CM-TTer-Setup-3.2.0.exe" target="_blank" rel="noopener">
+        ⬇ 下载 Windows 安装程序（推荐 · 68 MB）
+      </a>
+      <a class="btn btn-secondary" href="https://github.com/bairihai/CM-TTer/releases/download/v3.2.0/CM-TTer-3.2.0-win-x64-portable.zip" target="_blank" rel="noopener">
+        📦 免安装便携绿色版（93 MB）
+      </a>
+    </div>
+    <div class="sub-links">
+      <a href="https://github.com/bairihai/CM-TTer/releases/latest" target="_blank" rel="noopener">📋 查看全部发行说明 & SHA-256 校验</a>
+      <span>·</span>
+      <a href="https://github.com/bairihai/CM-TTer" target="_blank" rel="noopener">💻 GitHub 开源仓库（MIT）</a>
+      <span>·</span>
+      <a href="https://bairihai.github.io/CM-TTer/" target="_blank" rel="noopener">🌐 项目介绍页</a>
+    </div>
+  </section>
+
+  <h2 class="sec-title">✨ 桌面完整版核心优势</h2>
+  <div class="grid-4">
+    <div class="card">
+      <span class="icon">🚀</span>
+      <h3>官服直连体验优化</h3>
+      <p>不只是本地私服：直连正版官服时同样提供双品牌统一桌面入口、虚拟时间绕过防沉迷限制、编辑器兼容修复与自动脱敏 API 录制观察。</p>
+    </div>
+    <div class="card">
+      <span class="icon">🐍</span>
+      <h3>通天塔 Python 真实判题</h3>
+      <p>自动对接本机 Python 3 隔离沙箱，逐测试用例真实评测通天塔编程操作题，支持挂载本机 120 关扩展题库。</p>
+    </div>
+    <div class="card">
+      <span class="icon">🔄</span>
+      <h3>现代安装与自动更新</h3>
+      <p>简体中文 NSIS 安装向导免管理员权限，内置应用内自动检查/下载/重启更新；玩家存档独立存放于 <code>%APPDATA%\CM-TTer\data\</code>，升级永不丢档。</p>
+    </div>
+    <div class="card">
+      <span class="icon">💾</span>
+      <h3>永久本地离线保存</h3>
+      <p>首次访问的静态资源自动落盘缓存，包含通天塔历史官网离线复活、可视化五标签控制面板与结构化 GM 工具，彻底断网也能随时畅玩。</p>
+    </div>
+  </div>
+
+  <h2 class="sec-title">⚖️ 网页试玩版 vs 桌面完整版</h2>
+  <table class="compare-table">
+    <thead>
+      <tr>
+        <th style="width:28%">能力项</th>
+        <th style="width:34%">网页试玩版（当前页面）</th>
+        <th style="width:38%">Windows 桌面完整版（CM-TTer）</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>源码精灵 + 官服大富翁 + 极速大富翁</td>
+        <td><span class="ok">✓ 浏览器秒开即玩</span></td>
+        <td><span class="ok">✓ 完整支持 + 本地无限缓存</span></td>
+      </tr>
+      <tr>
+        <td>官服直连体验优化（防沉迷绕过 / 录制）</td>
+        <td><span class="dim">— 仅私服试玩</span></td>
+        <td><span class="ok">✓ 完整双通道（/d/ 官服优化 + /p/ 本地私服）</span></td>
+      </tr>
+      <tr>
+        <td>通天塔编程操作题判题</td>
+        <td><span class="dim">优雅降级放行</span></td>
+        <td><span class="ok">✓ 本机 Python 3 沙箱逐用例真实判题</span></td>
+      </tr>
+      <tr>
+        <td>通天塔历史官网（/tower/#/home）</td>
+        <td><span class="dim">— 请使用桌面版</span></td>
+        <td><span class="ok">✓ 完整离线复活（公告 / 赛季 / 视频）</span></td>
+      </tr>
+      <tr>
+        <td>自动更新 & 存档管理</td>
+        <td>浏览器 IndexedDB + JSON 导入导出</td>
+        <td><span class="ok">✓ 内置自动差分更新 + 独立数据目录</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 class="sec-title">🖼️ 桌面完整版实机截图</h2>
+  <div class="gallery-hero">
+    <img src="https://raw.githubusercontent.com/bairihai/CM-TTer/assets/screenshots/trainer-mail.png" alt="源码精灵主界面与官服1:1欢迎邮件弹窗" loading="lazy" />
+    <div class="gallery-cap">源码精灵主界面 & 官服 1:1 欢迎邮件弹窗（默认测试档案「彪悍勇猛白日海」）</div>
+  </div>
+  <div class="gallery-grid">
+    <div class="shot">
+      <img src="https://raw.githubusercontent.com/bairihai/CM-TTer/assets/screenshots/monopoly-official.png" alt="源码大富翁51格官服原版棋盘" loading="lazy" />
+      <div class="gallery-cap">源码大富翁 · 51 格官服原版棋盘（实时同步背包与培养器）</div>
+    </div>
+    <div class="shot">
+      <img src="https://raw.githubusercontent.com/bairihai/CM-TTer/assets/screenshots/tob-lobby.png" alt="通天塔私服大厅" loading="lazy" />
+      <div class="gallery-cap">通天塔（ToB）大厅（双端共享钱包 + 本地 Python 判题）</div>
+    </div>
+    <div class="shot">
+      <img src="https://raw.githubusercontent.com/bairihai/CM-TTer/assets/screenshots/tower-website.png" alt="通天塔官网离线复活" loading="lazy" />
+      <div class="gallery-cap">通天塔官网（/tower/#/home）完整离线复活</div>
+    </div>
+    <div class="shot">
+      <img src="https://raw.githubusercontent.com/bairihai/CM-TTer/assets/screenshots/control-panel.png" alt="桌面端控制面板与 GM 工具" loading="lazy" />
+      <div class="gallery-cap">可视化控制面板、GM 编辑与 API 调试台</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    《编程猫·重逢》（CM-TTer）永久免费开源 · 源码仓 <a href="https://github.com/bairihai/CM-TTer" target="_blank" rel="noopener">bairihai/CM-TTer</a>
+  </div>
+</div>
+</body>
+</html>

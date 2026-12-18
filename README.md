@@ -1,4 +1,4 @@
-# CM-TTer — 源码精灵 & 通天塔 增强客户端与本地私服
+# 编程猫·重逢（CM-TTer）— 源码精灵 & 通天塔 增强客户端与本地私服
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](./LICENSE)
 [![Release](https://img.shields.io/badge/release-v3.2.0-f5b942)](https://github.com/bairihai/CM-TTer/releases/latest)
