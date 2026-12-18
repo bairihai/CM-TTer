@@ -195,12 +195,6 @@
     </nav>
 
     <div class="right">
-      <div class="wallet-chips" id="wallet-chips">
-        <span class="chip">💎 <b id="w-gold">--</b></span>
-        <span class="chip">🪙 <b id="w-coin">--</b></span>
-        <span class="chip">🥚 <b id="w-eggs">--</b></span>
-        <span class="chip">🎲 <b id="w-dice">--</b></span>
-      </div>
       <button class="tool-btn" id="btn-gm-drawer">⚙ GM / 存档</button>
       <button class="tool-btn" id="btn-reload-game" title="刷新当前游戏视图">🔄</button>
       <button class="tool-btn" id="btn-hide-bar" title="收起顶栏全屏游玩">▲</button>
@@ -320,18 +314,8 @@
     refreshSummary();
   }
 
-  async function refreshSummary() {
-    if (!swReady) return;
-    try {
-      const r = await fetch('/__web_api/summary', { cache: 'no-store' });
-      if (!r.ok) return;
-      const d = await r.json();
-      if (!d || !d.ok) return;
-      document.getElementById('w-gold').textContent = d.gold;
-      document.getElementById('w-coin').textContent = d.coin;
-      document.getElementById('w-eggs').textContent = d.eggCount;
-      document.getElementById('w-dice').textContent = d.dice;
-    } catch (e) {}
+  function refreshSummary() {
+    // 顶栏已保持精简，不再轮询渲染数值槽位
   }
 
   async function bootServiceWorker() {

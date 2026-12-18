@@ -187,7 +187,7 @@ function buildDefaultStore() {
   };
 }
 
-// 默认 7 日签到表
+// 默认 7 日签到表（字段严格对齐官服 SignItem.setUi：sign_id / sign_status / sign_rewards）
 function buildDefaultSignRecords() {
   const rewards = [
     [{ id: 800, num: 200 }],
@@ -199,10 +199,30 @@ function buildDefaultSignRecords() {
     [{ id: 202, num: 1 }, { id: 800, num: 800 }],
   ];
   return rewards.map((r, i) => ({
+    sign_id: i + 1,
     day: i + 1,
     sign_status: i === 0 ? 'NO_SIGN' : 'UN_SIGN',
+    sign_rewards: r,
     rewards: r,
   }));
+}
+
+function normalizeSignRecords(records) {
+  if (!Array.isArray(records) || records.length !== 7) return buildDefaultSignRecords();
+  const defaults = buildDefaultSignRecords();
+  return records.map((rec, i) => {
+    const r = rec || {};
+    const list = Array.isArray(r.sign_rewards) ? r.sign_rewards
+      : (Array.isArray(r.rewards) ? r.rewards : defaults[i].sign_rewards);
+    const sid = Number(r.sign_id || r.day) || (i + 1);
+    return {
+      sign_id: sid,
+      day: sid,
+      sign_status: r.sign_status || defaults[i].sign_status,
+      sign_rewards: list,
+      rewards: list,
+    };
+  });
 }
 
 // 内置虚拟 NPC 好友（离线单机也能串门、摸精灵、戳彩蛋、帮加速）
@@ -458,7 +478,7 @@ function ensureUserIntegrity(user) {
     user.blocks = user.blocks.filter(b => b && b.block_id !== 800 && b.block_id !== 301 && !(b.block_id >= 6000 && b.block_id < 7000));
   }
   if (!user.store || !user.store.item_store) user.store = buildDefaultStore();
-  if (!Array.isArray(user.sign_records) || user.sign_records.length !== 7) user.sign_records = buildDefaultSignRecords();
+  user.sign_records = normalizeSignRecords(user.sign_records);
   if (!Array.isArray(user.mails)) user.mails = JSON.parse(JSON.stringify(DEFAULT_MAILS));
   if (!Array.isArray(user.friends) || !user.friends.length) user.friends = JSON.parse(JSON.stringify(DEFAULT_NPC_FRIENDS));
   if (!Array.isArray(user.redeemed_codes)) user.redeemed_codes = [];
@@ -1754,9 +1774,10 @@ function handleApi(method, reqPath, body, query) {
 
   if (p === 'trainer/user/sign/week-records' && m === 'GET') {
     if (!user) return [200, { current_day_sign_status: 'HAS_SIGNED', sign_records: [] }];
+    user.sign_records = normalizeSignRecords(user.sign_records);
     return [200, {
       current_day_sign_status: user.current_day_sign_status || 'NO_SIGN',
-      sign_records: user.sign_records || [],
+      sign_records: user.sign_records,
     }];
   }
 
@@ -1774,10 +1795,11 @@ function handleApi(method, reqPath, body, query) {
     if (nextIdx < user.sign_records.length && user.sign_records[nextIdx].sign_status === 'UN_SIGN') {
       user.sign_records[nextIdx].sign_status = 'NO_SIGN';
     }
-    grantRewards(user, nextRec.rewards || []);
+    const rewardList = nextRec.sign_rewards || nextRec.rewards || [];
+    grantRewards(user, rewardList);
     syncSessionAndSave();
     sharedWallet.grantReward({ dice: 1 });
-    return [200, nextRec.rewards || []];
+    return [200, rewardList];
   }
 
   // ---- 邮件系统 ----

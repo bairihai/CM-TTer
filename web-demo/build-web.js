@@ -520,7 +520,15 @@ function copyShellFiles() {
   console.log('  ✓ 网页版构建完毕！产物位于:', DIST_DIR);
 }
 
+const FAST_MODE = process.argv.includes('--fast');
+
 function main() {
+  if (FAST_MODE && fs.existsSync(path.join(DIST_DIR, 'asset-manifest.json'))) {
+    console.log('[fast] 仅重建 sw-engine.js 与壳层文件（复用已解包 dist/cdn/）...');
+    buildEngineBundle();
+    copyShellFiles();
+    return;
+  }
   if (fs.existsSync(DIST_DIR)) {
     fs.rmSync(DIST_DIR, { recursive: true, force: true });
   }

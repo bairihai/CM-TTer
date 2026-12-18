@@ -1,5 +1,6 @@
 # 依赖与构建产物
 node_modules/
+__pycache__/
 cm-tter-v3/dist/
 cm-tter-v3/out/
 web-demo/dist/

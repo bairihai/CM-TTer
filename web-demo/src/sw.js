@@ -12,7 +12,7 @@
 
 importScripts('/sw-engine.js');
 
-const SW_VERSION = 'cmtter-web-v1.0.1';
+const SW_VERSION = 'cmtter-web-v1.0.2';
 const IDB_NAME = 'cmtter_web_vfs';
 const IDB_STORE = 'files';
 
