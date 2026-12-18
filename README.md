@@ -10,6 +10,33 @@
 
 > 默认测试档案昵称「彪悍勇猛白日海」——不含任何真实个人账号、Token 或抓包私密信息，开箱即玩。
 
+<p align="center">
+  <img src="https://github.com/bairihai/CM-TTer/releases/download/v3.1.1/cm-tter-v3.1.1-trainer-mail.png" alt="源码精灵主界面与官服1:1欢迎邮件弹窗" width="100%" />
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="https://github.com/bairihai/CM-TTer/releases/download/v3.1.1/cm-tter-v3.1.1-monopoly-official.png" alt="源码大富翁 51 格官服原版棋盘" /><br />
+      <sub><b>源码大富翁 · 51 格官服原版棋盘</b>（实时同步背包与培养器）</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="https://github.com/bairihai/CM-TTer/releases/download/v3.1.1/cm-tter-v3.1.1-tob-lobby.png" alt="通天塔（ToB）私服大厅" /><br />
+      <sub><b>通天塔（ToB）私服大厅</b>（共享钱包 + 本地 Python 判题）</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="https://github.com/bairihai/CM-TTer/releases/download/v3.1.1/cm-tter-v3.1.1-tower-website.png" alt="通天塔官网离线复活" /><br />
+      <sub><b>通天塔官网（/tower/#/home）离线复活</b></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="https://github.com/bairihai/CM-TTer/releases/download/v3.1.1/cm-tter-v3.1.1-control-panel.png" alt="控制面板与 GM 工具" /><br />
+      <sub><b>纯 HTTP 独立运行模式控制面板 & GM 工具</b></sub>
+    </td>
+  </tr>
+</table>
+
 <details>
 <summary>🕰️ 项目演进简史（2025.10 – 2026.12 · 历时 14 个月 / 80 次迭代，点击展开）</summary>
 
