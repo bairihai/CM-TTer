@@ -470,9 +470,18 @@ function generateGamePages(htmlCaptures) {
 
 function copyShellFiles() {
   console.log('[4/4] 复制大厅壳子、桌面版展厅、Service Worker 与图标 ...');
-  for (const fn of ['index.html', 'desktop.html', 'sw.js', 'vtime.js', 'web-bridge.js']) {
+  const engineBuf = fs.readFileSync(path.join(DIST_DIR, 'sw-engine.js'));
+  const engineHash = crypto.createHash('sha1').update(engineBuf).digest('hex').slice(0, 10);
+
+  for (const fn of ['index.html', 'desktop.html', 'vtime.js', 'web-bridge.js']) {
     fs.copyFileSync(path.join(SRC_DIR, fn), path.join(DIST_DIR, fn));
   }
+  // 自动为 sw.js 注入引擎内容哈希，确保每次更新引擎浏览器 100% 强制更新 Service Worker 与 importScripts
+  let swText = fs.readFileSync(path.join(SRC_DIR, 'sw.js'), 'utf8');
+  swText = swText.replace(/importScripts\(['"]\/sw-engine\.js[^'"]*['"]\)/, `importScripts('/sw-engine.js?v=${engineHash}')`);
+  swText = swText.replace(/const SW_VERSION = ['"][^'"]+['"];/, `const SW_VERSION = 'cmtter-web-${engineHash}';`);
+  fs.writeFileSync(path.join(DIST_DIR, 'sw.js'), swText, 'utf8');
+  console.log(`  ✓ sw.js 已绑定引擎哈希: ${engineHash}`);
   const iconPng = path.join(V3_DIR, 'build', 'icon.png');
   if (fs.existsSync(iconPng)) {
     fs.copyFileSync(iconPng, path.join(DIST_DIR, 'icon.png'));

@@ -328,7 +328,8 @@
     }
     try {
       bootStatus.textContent = '正在注册内置私服引擎 Service Worker…';
-      const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
+      try { await reg.update(); } catch (e) {}
       await navigator.serviceWorker.ready;
 
       // 确保当前页面已被 SW 接管（首次访问时 clients.claim 可能异步完成）
