@@ -191,7 +191,6 @@
       <button class="nav-btn" data-game="monopoly">🎲 官服大富翁</button>
       <button class="nav-btn" data-game="monopoly-lite">⚡ 极速大富翁</button>
       <button class="nav-btn" data-game="tob">🗼 通天塔</button>
-      <button class="nav-btn" data-game="tower">🌐 通天塔官网</button>
     </nav>
 
     <div class="right">
@@ -269,12 +268,16 @@
 
 <script>
 (function () {
+  // 防止任何游戏内链接误跳回根路径导致双层顶栏套娃
+  if (window.self !== window.top) {
+    window.location.replace('/games/trainer/');
+    return;
+  }
   const GAME_ROUTES = {
     trainer: '/games/trainer/',
     monopoly: '/games/monopoly/#/activity_center',
     'monopoly-lite': '/games/monopoly-lite/',
     tob: '/games/tob/',
-    tower: '/games/tower/#/home',
   };
 
   let currentGame = 'trainer';

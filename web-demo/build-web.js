@@ -462,15 +462,7 @@ function generateGamePages(htmlCaptures) {
   fs.mkdirSync(path.join(gamesDir, 'tob'), { recursive: true });
   fs.writeFileSync(path.join(gamesDir, 'tob', 'index.html'), tobHtml, 'utf8');
 
-  // 5. 通天塔官网（tower/#/home）
-  let towerHtml = htmlCaptures['https://tob.codemao.cn/tower/'] || htmlCaptures['https://tob.codemao.cn/tower/#/confirmDialog'];
-  if (!towerHtml) throw new Error('缓存中未找到通天塔官网入口 HTML');
-  towerHtml = towerHtml.replace(/<script[^>]*whitepaw\/gt\.js[^>]*><\/script>/gi, '');
-  towerHtml = injectHeadScripts(towerHtml, ['/web-bridge.js']);
-  fs.mkdirSync(path.join(gamesDir, 'tower'), { recursive: true });
-  fs.writeFileSync(path.join(gamesDir, 'tower', 'index.html'), towerHtml, 'utf8');
-
-  // 6. Wood 编辑器（wood）
+  // 5. Wood 编辑器（wood，供通天塔操作题 iframe 使用）
   let woodHtml = htmlCaptures['https://wood.codemao.cn/'];
   if (woodHtml) {
     woodHtml = injectHeadScripts(woodHtml, ['/web-bridge.js']);
@@ -478,7 +470,7 @@ function generateGamePages(htmlCaptures) {
     fs.writeFileSync(path.join(gamesDir, 'wood', 'index.html'), woodHtml, 'utf8');
   }
 
-  console.log('  ✓ 入口页已生成: trainer / monopoly / monopoly-lite / tob / tower / wood');
+  console.log('  ✓ 入口页已生成: trainer / monopoly / monopoly-lite / tob / wood');
 }
 
 function copyShellFiles() {
