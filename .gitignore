@@ -2,6 +2,7 @@
 node_modules/
 cm-tter-v3/dist/
 cm-tter-v3/out/
+web-demo/dist/
 dev-user-data/
 .uploads/
 .trae/

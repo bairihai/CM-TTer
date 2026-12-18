@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>CM-TTer · 源码精灵 & 通天塔 在线网页试玩版</title>
+<link rel="icon" type="image/png" href="/icon.png" />
+<style>
+  :root {
+    --bg: #0b0f17;
+    --bar: rgba(16, 22, 33, 0.96);
+    --panel: #131b29;
+    --card: #1a2436;
+    --border: rgba(255, 255, 255, 0.10);
+    --text: #eef2f8;
+    --muted: #8c9bb3;
+    --accent: #f5b942;
+    --accent-2: #4ec9b0;
+    --danger: #f85149;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .shell { display: flex; flex-direction: column; width: 100%; height: 100%; }
+
+  .topbar {
+    height: 46px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 12px;
+    background: var(--bar);
+    border-bottom: 1px solid var(--border);
+    z-index: 30;
+    transition: margin-top 0.2s ease;
+  }
+  .shell.bar-hidden .topbar { margin-top: -46px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+  .brand img { width: 22px; height: 22px; border-radius: 5px; }
+  .brand .pill { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 999px; background: rgba(245,185,66,0.16); color: var(--accent); border: 1px solid rgba(245,185,66,0.35); }
+
+  .nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav-btn {
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.04);
+    color: var(--muted);
+    padding: 5px 11px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+  }
+  .nav-btn:hover { color: var(--text); background: rgba(255,255,255,0.09); }
+  .nav-btn.active { background: var(--accent); color: #1a1206; border-color: var(--accent); }
+
+  .right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .wallet-chips { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .chip { background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 6px; padding: 3px 7px; white-space: nowrap; }
+  .chip b { color: var(--text); }
+  @media (max-width: 1080px) { .wallet-chips { display: none; } }
+
+  .tool-btn {
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.05);
+    color: var(--text);
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .tool-btn:hover { background: rgba(255,255,255,0.12); }
+
+  .stage { position: relative; flex: 1; width: 100%; background: #000; overflow: hidden; }
+  iframe#game-frame { width: 100%; height: 100%; border: 0; display: block; background: #000; }
+
+  .floating-expand {
+    position: fixed;
+    top: 8px;
+    right: 10px;
+    z-index: 40;
+    display: none;
+    background: rgba(16, 22, 33, 0.85);
+    color: var(--accent);
+    border: 1px solid rgba(245, 185, 66, 0.5);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+  }
+  .shell.bar-hidden .floating-expand { display: inline-flex; }
+
+  /* 启动遮罩 */
+  .boot-mask {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: radial-gradient(circle at 50% 35%, #162135 0%, #0b0f17 70%);
+    text-align: center;
+    padding: 24px;
+  }
+  .boot-mask.done { display: none; }
+  .boot-logo { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); }
+  .boot-title { font-size: 20px; font-weight: 700; }
+  .boot-sub { font-size: 13px; color: var(--muted); max-width: 440px; }
+  .spinner { width: 28px; height: 28px; border: 3px solid rgba(255,255,255,0.15); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* GM & 存档抽屉 */
+  .drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 60; display: none; }
+  .drawer-backdrop.open { display: block; }
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: -360px;
+    width: 340px;
+    max-width: 90vw;
+    height: 100%;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    transition: right 0.22s ease;
+    box-shadow: -8px 0 32px rgba(0,0,0,0.5);
+  }
+  .drawer.open { right: 0; }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--border); font-weight: 700; }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .section-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .section-card h3 { font-size: 13px; color: var(--accent); margin-bottom: 10px; }
+  .gm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .gm-btn {
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.05);
+    color: var(--text);
+    padding: 8px 8px;
+    border-radius: 7px;
+    font-size: 12px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .gm-btn:hover { background: rgba(245,185,66,0.16); border-color: rgba(245,185,66,0.5); }
+  .gm-btn.danger { color: #ff8e88; border-color: rgba(248,81,73,0.4); }
+  .gm-btn.danger:hover { background: rgba(248,81,73,0.18); }
+  .gm-btn.full { grid-column: 1 / -1; }
+  .code-list { font-size: 12px; color: var(--muted); line-height: 1.7; }
+  .code-list code { background: rgba(255,255,255,0.08); color: var(--accent-2); padding: 1px 5px; border-radius: 4px; }
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(20, 29, 44, 0.96);
+    border: 1px solid var(--accent-2);
+    color: var(--text);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    z-index: 90;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+  <header class="topbar">
+    <div class="brand">
+      <img src="/icon.png" alt="CM-TTer" onerror="this.style.display='none'" />
+      <span>CM-TTer</span>
+      <span class="pill">WEB 试玩版</span>
+    </div>
+
+    <nav class="nav" id="game-nav">
+      <button class="nav-btn active" data-game="trainer">🐾 源码精灵</button>
+      <button class="nav-btn" data-game="monopoly">🎲 官服大富翁</button>
+      <button class="nav-btn" data-game="monopoly-lite">⚡ 极速大富翁</button>
+      <button class="nav-btn" data-game="tob">🗼 通天塔</button>
+      <button class="nav-btn" data-game="tower">🌐 通天塔官网</button>
+    </nav>
+
+    <div class="right">
+      <div class="wallet-chips" id="wallet-chips">
+        <span class="chip">💎 <b id="w-gold">--</b></span>
+        <span class="chip">🪙 <b id="w-coin">--</b></span>
+        <span class="chip">🥚 <b id="w-eggs">--</b></span>
+        <span class="chip">🎲 <b id="w-dice">--</b></span>
+      </div>
+      <button class="tool-btn" id="btn-gm-drawer">⚙ GM / 存档</button>
+      <button class="tool-btn" id="btn-reload-game" title="刷新当前游戏视图">🔄</button>
+      <button class="tool-btn" id="btn-hide-bar" title="收起顶栏全屏游玩">▲</button>
+      <a class="tool-btn" href="https://github.com/bairihai/CM-TTer/releases/latest" target="_blank" rel="noopener">📦 桌面版</a>
+    </div>
+  </header>
+
+  <button class="floating-expand" id="btn-show-bar">▼ 展开 CM-TTer 顶栏</button>
+
+  <main class="stage">
+    <div class="boot-mask" id="boot-mask">
+      <img class="boot-logo" src="/icon.png" alt="CM-TTer" onerror="this.style.display='none'" />
+      <div class="boot-title">正在启动浏览器内置虚拟私服…</div>
+      <div class="boot-sub" id="boot-status">首次加载将激活本地 Service Worker 引擎与 IndexedDB 存档，完全在你的浏览器本地运行，无需登录。</div>
+      <div class="spinner" id="boot-spinner"></div>
+    </div>
+    <iframe id="game-frame" allow="autoplay; fullscreen" allowfullscreen></iframe>
+  </main>
+</div>
+
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="gm-drawer">
+  <div class="drawer-head">
+    <span>⚙ GM 沙盒 & 浏览器存档</span>
+    <button class="tool-btn" id="btn-close-drawer">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div class="section-card">
+      <h3>🐾 源码精灵快捷 GM</h3>
+      <div class="gm-grid">
+        <button class="gm-btn" data-gm="trainer/unlock_all_elves">✨ 全图鉴点亮</button>
+        <button class="gm-btn" data-gm="trainer/egg_finish_now">⚡ 秒孵源码蛋</button>
+        <button class="gm-btn" data-gm="trainer/adventure_finish_now">🏃 秒完探险</button>
+        <button class="gm-btn" data-gm="trainer/unlock_all_furniture">🏠 解锁全家具</button>
+        <button class="gm-btn full" data-gm="monopoly/grant_dice" data-payload='{"count":20}'>🎲 赠送 20 枚大富翁骰子</button>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <h3>🗼 通天塔快捷 GM</h3>
+      <div class="gm-grid">
+        <button class="gm-btn full" data-gm="tob/set_qualifier_score" data-payload='{"score":1200}'>🏆 排位直达博士 1 段（领卓越派派龟）</button>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <h3>🎁 内置彩蛋兑换码（游戏内输入）</h3>
+      <div class="code-list">
+        <code>GUGONG</code> 故宫神兽盲盒蛋<br />
+        <code>PALACE7</code> 7 只故宫神兽全集齐<br />
+        <code>GOLD99999</code> 海量源码晶石与金币<br />
+        <code>EGG202</code> 稀有源码蛋 · <code>CMTTER</code> / <code>OPENSRC</code>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <h3>💾 浏览器本地存档（IndexedDB）</h3>
+      <div class="gm-grid">
+        <button class="gm-btn" id="btn-export-save">⬇ 导出存档</button>
+        <button class="gm-btn" id="btn-import-save">⬆ 导入存档</button>
+        <button class="gm-btn danger full" id="btn-reset-save">🗑 重置为初始测试档案</button>
+      </div>
+      <input type="file" id="import-file-input" accept="application/json,.json" style="display:none" />
+      <p style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5;">
+        所有进度（源码精灵、通天塔、大富翁、共享钱包）均保存在你的浏览器本地，刷新页面不会丢失；换设备时可导出 JSON 迁移。
+      </p>
+    </div>
+  </div>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  const GAME_ROUTES = {
+    trainer: '/games/trainer/',
+    monopoly: '/games/monopoly/#/activity_center',
+    'monopoly-lite': '/games/monopoly-lite/',
+    tob: '/games/tob/',
+    tower: '/games/tower/#/home',
+  };
+
+  let currentGame = 'trainer';
+  let swReady = false;
+  const frame = document.getElementById('game-frame');
+  const bootMask = document.getElementById('boot-mask');
+  const bootStatus = document.getElementById('boot-status');
+  const bootSpinner = document.getElementById('boot-spinner');
+  const shell = document.getElementById('shell');
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+  }
+
+  function switchGame(gameId, forceReload) {
+    if (!GAME_ROUTES[gameId]) gameId = 'trainer';
+    currentGame = gameId;
+    document.querySelectorAll('#game-nav .nav-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.game === gameId);
+    });
+    const url = new URL(window.location.href);
+    url.searchParams.set('game', gameId);
+    history.replaceState(null, '', url.toString());
+
+    const target = GAME_ROUTES[gameId];
+    if (forceReload) {
+      frame.src = 'about:blank';
+      setTimeout(() => { frame.src = target; }, 30);
+    } else {
+      frame.src = target;
+    }
+    refreshSummary();
+  }
+
+  async function refreshSummary() {
+    if (!swReady) return;
+    try {
+      const r = await fetch('/__web_api/summary', { cache: 'no-store' });
+      if (!r.ok) return;
+      const d = await r.json();
+      if (!d || !d.ok) return;
+      document.getElementById('w-gold').textContent = d.gold;
+      document.getElementById('w-coin').textContent = d.coin;
+      document.getElementById('w-eggs').textContent = d.eggCount;
+      document.getElementById('w-dice').textContent = d.dice;
+    } catch (e) {}
+  }
+
+  async function bootServiceWorker() {
+    if (!('serviceWorker' in navigator)) {
+      bootStatus.textContent = '当前浏览器不支持 Service Worker（请使用 Chrome / Edge / Safari / Firefox 现代浏览器，且在 HTTPS 或 localhost 下打开）。';
+      bootSpinner.style.display = 'none';
+      return;
+    }
+    try {
+      bootStatus.textContent = '正在注册内置私服引擎 Service Worker…';
+      const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      await navigator.serviceWorker.ready;
+
+      // 确保当前页面已被 SW 接管（首次访问时 clients.claim 可能异步完成）
+      if (!navigator.serviceWorker.controller) {
+        await new Promise((resolve) => {
+          const onChange = () => {
+            navigator.serviceWorker.removeEventListener('controllerchange', onChange);
+            resolve();
+          };
+          navigator.serviceWorker.addEventListener('controllerchange', onChange);
+          setTimeout(resolve, 1500);
+        });
+      }
+
+      // 若仍未被接管，尝试 ping 验证或自动轻刷一次激活控制权
+      let pingOk = false;
+      for (let i = 0; i < 6; i++) {
+        try {
+          const r = await fetch('/__web_api/ping', { cache: 'no-store' });
+          if (r.ok) {
+            const j = await r.json();
+            if (j && j.ok) { pingOk = true; break; }
+          }
+        } catch (e) {}
+        await new Promise((r) => setTimeout(r, 250));
+      }
+
+      if (!pingOk) {
+        if (!sessionStorage.getItem('cmtter_sw_reloaded')) {
+          sessionStorage.setItem('cmtter_sw_reloaded', '1');
+          window.location.reload();
+          return;
+        }
+        throw new Error('Service Worker 未能接管页面，请关闭无痕模式或刷新重试');
+      }
+      sessionStorage.removeItem('cmtter_sw_reloaded');
+      swReady = true;
+      bootMask.classList.add('done');
+
+      const params = new URLSearchParams(window.location.search);
+      const initGame = params.get('game') || 'trainer';
+      switchGame(initGame);
+      setInterval(refreshSummary, 4000);
+    } catch (e) {
+      bootStatus.textContent = '启动失败：' + (e && e.message ? e.message : String(e));
+      bootSpinner.style.display = 'none';
+    }
+  }
+
+  // 顶栏按钮绑定
+  document.querySelectorAll('#game-nav .nav-btn').forEach((btn) => {
+    btn.addEventListener('click', () => switchGame(btn.dataset.game));
+  });
+  document.getElementById('btn-reload-game').onclick = () => switchGame(currentGame, true);
+  document.getElementById('btn-hide-bar').onclick = () => shell.classList.add('bar-hidden');
+  document.getElementById('btn-show-bar').onclick = () => shell.classList.remove('bar-hidden');
+
+  // 监听 iframe 内部跨端切换消息
+  window.addEventListener('message', (ev) => {
+    if (ev.data && ev.data.type === 'CMTTER_SWITCH_GAME' && ev.data.game) {
+      showToast('已切换至：' + ev.data.game);
+      switchGame(ev.data.game);
+    }
+  });
+
+  // GM 抽屉
+  const drawer = document.getElementById('gm-drawer');
+  const backdrop = document.getElementById('drawer-backdrop');
+  function toggleDrawer(open) {
+    drawer.classList.toggle('open', open);
+    backdrop.classList.toggle('open', open);
+  }
+  document.getElementById('btn-gm-drawer').onclick = () => toggleDrawer(true);
+  document.getElementById('btn-close-drawer').onclick = () => toggleDrawer(false);
+  backdrop.onclick = () => toggleDrawer(false);
+
+  document.querySelectorAll('[data-gm]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const target = btn.dataset.gm;
+      const payload = btn.dataset.payload ? JSON.parse(btn.dataset.payload) : {};
+      try {
+        const r = await fetch('/__web_api/gm/' + target, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        showToast('✅ GM 指令已生效（刷新游戏画面即可看到变化）');
+        refreshSummary();
+      } catch (e) {
+        showToast('❌ 执行失败: ' + e.message);
+      }
+    });
+  });
+
+  // 存档导出 / 导入 / 重置
+  document.getElementById('btn-export-save').onclick = async () => {
+    try {
+      const r = await fetch('/__web_api/export');
+      const data = await r.json();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'cm-tter-web-save-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('✅ 存档 JSON 已下载');
+    } catch (e) {
+      showToast('❌ 导出失败: ' + e.message);
+    }
+  };
+
+  const fileInput = document.getElementById('import-file-input');
+  document.getElementById('btn-import-save').onclick = () => fileInput.click();
+  fileInput.onchange = async () => {
+    const f = fileInput.files && fileInput.files[0];
+    fileInput.value = '';
+    if (!f) return;
+    try {
+      const text = await f.text();
+      const parsed = JSON.parse(text);
+      const r = await fetch('/__web_api/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(parsed),
+      });
+      const res = await r.json();
+      if (!r.ok || !res.ok) throw new Error(res.error || '导入失败');
+      showToast('✅ 存档已恢复，正在刷新游戏…');
+      toggleDrawer(false);
+      switchGame(currentGame, true);
+    } catch (e) {
+      showToast('❌ 存档无效: ' + e.message);
+    }
+  };
+
+  document.getElementById('btn-reset-save').onclick = async () => {
+    if (!confirm('确定要清空当前浏览器内的全部游戏进度并重置为初始测试档案？')) return;
+    await fetch('/__web_api/reset', { method: 'POST' });
+    showToast('✅ 已重置为初始测试档案');
+    toggleDrawer(false);
+    switchGame(currentGame, true);
+  };
+
+  bootServiceWorker();
+})();
+</script>
+</body>
+</html>
