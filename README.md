@@ -1,4 +1,4 @@
-# CM-TTer（源码精灵 & 通天塔 本地私服）
+# CM-TTer — 源码精灵 & 通天塔 增强客户端与本地私服
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](./LICENSE)
 [![Release](https://img.shields.io/badge/release-v3.2.0-f5b942)](https://github.com/bairihai/CM-TTer/releases/latest)
@@ -6,7 +6,10 @@
 [![Auto Update](https://img.shields.io/badge/auto--update-GitHub%20Releases-2ea44f)](https://github.com/bairihai/CM-TTer/releases/latest)
 [![🌐 项目官网](https://img.shields.io/badge/%F0%9F%8C%90%20%E9%A1%B9%E7%9B%AE%E5%AE%98%E7%BD%91-f5b942?style=flat-square)](https://bairihai.github.io/CM-TTer/)
 
-编程猫 **「源码精灵（Trainer）」** 与 **「通天塔（ToB）」** 的双品牌本地开源私服 / 离线客户端。基于 Electron + Node.js 原生 `http` 模块（服务端零第三方依赖），在本地监听 `127.0.0.1:28553` 接管游戏全部网络请求：核心玩法 API 由内置私服状态机完整驱动并自动持久化到本地存档，静态资源首次访问自动落盘缓存供离线复用，配合虚拟时间绕过防沉迷限制。
+面向编程猫 **「源码精灵（Trainer）」** 与 **「通天塔（ToB）」** 的双品牌开源增强客户端与离线保存工具。基于 Electron + Node.js 原生 `http` 双通道本地代理（`127.0.0.1:28553`，服务端零第三方依赖），**同时覆盖「直连官服体验优化」与「本地私服 / 离线畅玩」两大模式**：
+
+- **🚀 官服直连优化模式（`/d/` 通道）**：游玩正版官服时，提供独立桌面端双品牌统一入口、**虚拟时间绕过防沉迷限制**、WebGL 跨源 / Wood 编辑器兼容修复，以及自动脱敏 API 录制与协议观察工具；
+- **💾 本地私服 / 离线模式（`/p/` 通道）**：内置完整私服状态机（源码精灵 + 通天塔 + 51 格官服原版源码大富翁 + 通天塔官网复活 + 双端共享钱包），静态资源首次访问自动落盘缓存，支持离线怀旧游玩与可视化 GM 工具。
 
 > 默认测试档案昵称「彪悍勇猛白日海」——不含任何真实个人账号、Token 或抓包私密信息，开箱即玩。
 

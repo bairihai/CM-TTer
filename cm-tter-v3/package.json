@@ -1,7 +1,7 @@
 {
   "name": "cm-tter-v3",
   "version": "3.2.0",
-  "description": "CM-TTer — 源码精灵 & 通天塔 本地开源私服与离线客户端",
+  "description": "CM-TTer — 源码精灵 & 通天塔 增强客户端（官服体验优化 + 本地离线私服）",
   "author": "bairihai",
   "homepage": "https://bairihai.github.io/CM-TTer/",
   "repository": {
