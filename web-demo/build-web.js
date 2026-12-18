@@ -445,12 +445,7 @@ function generateGamePages(htmlCaptures) {
   fs.mkdirSync(path.join(gamesDir, 'monopoly'), { recursive: true });
   fs.writeFileSync(path.join(gamesDir, 'monopoly', 'index.html'), monoHtml, 'utf8');
 
-  // 3. 源码大富翁 · 极速离线版（monopoly.html）
-  const monoLiteHtml = readUtf8(path.join(SERVER_DIR, 'monopoly.html'));
-  fs.mkdirSync(path.join(gamesDir, 'monopoly-lite'), { recursive: true });
-  fs.writeFileSync(path.join(gamesDir, 'monopoly-lite', 'index.html'), monoLiteHtml, 'utf8');
-
-  // 4. 通天塔（tob）
+  // 3. 通天塔（tob）
   let tobHtml = htmlCaptures['https://tob.codemao.cn/'];
   if (!tobHtml) throw new Error('缓存中未找到 https://tob.codemao.cn/ 入口 HTML');
   // 将 wood 编辑器 iframe 和 trainer 跳转地址切回同域，保证 postMessage 与无缝切端零跨域报错
