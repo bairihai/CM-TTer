@@ -2,6 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](./LICENSE)
 [![Release](https://img.shields.io/badge/release-v3.2.0-f5b942)](https://github.com/bairihai/CM-TTer/releases/latest)
+[![🎮 在线网页试玩](https://img.shields.io/badge/%F0%9F%8E%AE%20%E5%9C%A8%E7%BA%BF%E7%BD%91%E9%A1%B5%E8%AF%95%E7%8E%A9-cmtter.jituc.com-2ea44f?style=flat-square)](https://cmtter.jituc.com/)
 [![Platform](https://img.shields.io/badge/Windows-Setup%20%7C%20Portable-0078d4)](https://github.com/bairihai/CM-TTer/releases/latest)
 [![Auto Update](https://img.shields.io/badge/auto--update-GitHub%20Releases-2ea44f)](https://github.com/bairihai/CM-TTer/releases/latest)
 [![🌐 项目官网](https://img.shields.io/badge/%F0%9F%8C%90%20%E9%A1%B9%E7%9B%AE%E5%AE%98%E7%BD%91-f5b942?style=flat-square)](https://bairihai.github.io/CM-TTer/)
@@ -137,7 +138,13 @@ CM-TTer/
 
 ## 快速上手
 
-### 方式一：直接下载安装包（推荐 · 开箱即玩、支持自动更新）
+### 方式一：打开浏览器直接在线试玩（零安装 · 手机/电脑秒开）
+
+- **在线地址**：**https://cmtter.jituc.com/** （备用节点：https://cmtter.pages.dev/ ）
+- 零后端服务器：整套私服引擎直接运行在你的浏览器 **Service Worker** 内，存档持久化在浏览器本地 **IndexedDB**（支持右侧抽屉一键导出/导入 JSON 存档与 GM 沙盒）；
+- 顶栏一键无缝切换：**🐾 源码精灵** / **🎲 51 格官服原版大富翁** / **⚡ 极速大富翁** / **🗼 通天塔** / **🌐 通天塔官网**。
+
+### 方式二：下载 Windows 桌面安装程序（完整体验 · 官服优化 + 本地私服 + 自动更新）
 
 前往 **[GitHub Releases 最新版本](https://github.com/bairihai/CM-TTer/releases/latest)** 下载：
 
@@ -150,7 +157,7 @@ CM-TTer/
 
 ---
 
-### 方式二：从源码运行（开发者）
+### 方式三：从源码运行（开发者）
 
 #### 环境要求
 
