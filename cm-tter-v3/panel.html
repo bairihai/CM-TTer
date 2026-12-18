@@ -97,6 +97,13 @@
   .quick-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
   .quick-grid .btn { justify-content:center; }
   .ver-badge { font-size:11px; padding:2px 8px; border-radius:999px; background:var(--hover-bg); color:var(--text-muted); border:1px solid var(--border); font-weight:500; }
+  .update-banner { display:none; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px; margin-bottom:16px; border-radius:8px; border:1px solid rgba(46,164,79,0.45); background:rgba(46,164,79,0.09); font-size:13px; flex-wrap:wrap; }
+  .update-banner.show { display:flex; }
+  .update-banner.error { border-color:rgba(215,58,73,0.45); background:rgba(215,58,73,0.08); }
+  .update-banner .u-left { display:flex; align-items:center; gap:10px; flex:1; min-width:220px; flex-wrap:wrap; }
+  .update-banner .u-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .update-progress { width:160px; height:7px; background:var(--border); border-radius:999px; overflow:hidden; display:none; }
+  .update-progress .bar { height:100%; width:0%; background:var(--green); transition:width 0.2s ease; }
   #brand-switch { font-size:14px; font-weight:600; }
   #brand-switch:hover { background:var(--hover-bg); }
   /* README 渲染区 */
@@ -130,9 +137,11 @@
       <select id="brand-switch" title="切换服务" style="font: inherit; border: 1px solid var(--border-strong); border-radius: 4px; padding: 3px 8px; background: var(--card-bg); color: var(--text); cursor: pointer;">
         <option value="">加载中…</option>
       </select>
-      <span class="ver-badge">CM-TTer v3.1.0</span>
+      <span class="ver-badge" id="app-ver-badge">CM-TTer</span>
     </div>
     <div class="actions">
+      <button class="btn small" id="btn-open-data-dir" title="打开存档与本地缓存所在目录">📂 数据目录</button>
+      <button class="btn small" id="btn-check-update" title="检查 GitHub Releases 新版本">🔄 检查更新</button>
       <span class="theme-switch">
         <button data-theme-set="light">浅</button>
         <button data-theme-set="dark">深</button>
@@ -148,6 +157,18 @@
     <button class="tab" data-tab="files"><span class="icon">📁</span> 文件</button>
   </div>
   <div class="main">
+    <div class="update-banner" id="update-banner">
+      <div class="u-left">
+        <span id="update-banner-text">发现新版本</span>
+        <div class="update-progress" id="update-progress"><div class="bar" id="update-progress-bar"></div></div>
+      </div>
+      <div class="u-actions">
+        <button class="btn small primary" id="btn-update-download" style="display:none;">⬇ 一键更新</button>
+        <button class="btn small primary" id="btn-update-install" style="display:none;">🚀 立即重启安装</button>
+        <button class="btn small" id="btn-update-open" style="display:none;">🌐 前往下载</button>
+        <button class="btn small" id="btn-update-dismiss">收起</button>
+      </div>
+    </div>
     <div class="tab-pane active" id="tab-overview">
       <div class="overview-grid">
         <div class="card">
@@ -840,6 +861,123 @@
       }
     };
   }
+  // ==================== 应用信息 & 现代自动更新 ====================
+  let latestReleaseUrl = 'https://github.com/bairihai/CM-TTer/releases/latest';
+  let checkBtnResetTimer = null;
+
+  function formatSpeed(bps) {
+    if (!bps || bps <= 0) return '';
+    if (bps >= 1024 * 1024) return ' (' + (bps / 1048576).toFixed(1) + ' MB/s)';
+    if (bps >= 1024) return ' (' + Math.round(bps / 1024) + ' KB/s)';
+    return '';
+  }
+
+  function renderUpdateState(st) {
+    if (!st) return;
+    if (st.releaseUrl) latestReleaseUrl = st.releaseUrl;
+    const banner = document.getElementById('update-banner');
+    const textEl = document.getElementById('update-banner-text');
+    const progWrap = document.getElementById('update-progress');
+    const progBar = document.getElementById('update-progress-bar');
+    const btnDl = document.getElementById('btn-update-download');
+    const btnInstall = document.getElementById('btn-update-install');
+    const btnOpen = document.getElementById('btn-update-open');
+    const btnCheck = document.getElementById('btn-check-update');
+
+    if (checkBtnResetTimer) { clearTimeout(checkBtnResetTimer); checkBtnResetTimer = null; }
+    banner.classList.remove('error');
+    progWrap.style.display = 'none';
+    btnDl.style.display = 'none';
+    btnInstall.style.display = 'none';
+    btnOpen.style.display = 'none';
+
+    if (st.status === 'checking') {
+      if (!st.silent && btnCheck) {
+        btnCheck.disabled = true;
+        btnCheck.textContent = '🔄 检查中…';
+      }
+      return;
+    }
+
+    if (btnCheck) {
+      btnCheck.disabled = false;
+      btnCheck.textContent = '🔄 检查更新';
+    }
+
+    if (st.status === 'available') {
+      banner.classList.add('show');
+      textEl.textContent = '🚀 发现新版本 v' + st.latestVersion + '（当前 v' + st.currentVersion + '）';
+      if (st.canAutoInstall) {
+        btnDl.style.display = 'inline-flex';
+        btnOpen.style.display = 'inline-flex';
+        btnOpen.textContent = '📋 更新日志';
+      } else {
+        btnOpen.style.display = 'inline-flex';
+        btnOpen.textContent = '🌐 前往 GitHub 下载';
+      }
+    } else if (st.status === 'downloading') {
+      banner.classList.add('show');
+      const pct = Math.max(0, Math.min(100, st.percent || 0));
+      textEl.textContent = '⬇ 正在下载 v' + (st.latestVersion || '') + '：' + pct + '%' + formatSpeed(st.bytesPerSecond);
+      progWrap.style.display = 'block';
+      progBar.style.width = pct + '%';
+    } else if (st.status === 'downloaded') {
+      banner.classList.add('show');
+      textEl.textContent = '✅ 新版本 v' + (st.latestVersion || '') + ' 已下载完成（玩家存档完整保留）';
+      btnInstall.style.display = 'inline-flex';
+    } else if (st.status === 'not-available') {
+      if (!st.silent && btnCheck) {
+        btnCheck.textContent = '✓ 已是最新';
+        checkBtnResetTimer = setTimeout(() => { btnCheck.textContent = '🔄 检查更新'; }, 3500);
+      }
+    } else if (st.status === 'error') {
+      if (!st.silent) {
+        banner.classList.add('show', 'error');
+        textEl.textContent = '⚠ ' + (st.message || '检查更新失败');
+        btnOpen.style.display = 'inline-flex';
+        btnOpen.textContent = '🌐 打开 Releases';
+      }
+    }
+  }
+
+  async function initAppInfo() {
+    const info = await ipcRenderer.invoke('get-app-info');
+    const badge = document.getElementById('app-ver-badge');
+    if (info && badge) {
+      const modeTag = info.isPortable ? ' · 便携版' : (info.isPackaged ? '' : ' · 开发模式');
+      badge.textContent = 'CM-TTer v' + info.version + modeTag;
+      if (info.dataDir) {
+        const dataBtn = document.getElementById('btn-open-data-dir');
+        if (dataBtn) dataBtn.title = '数据与存档目录：' + info.dataDir;
+      }
+      if (info.updateState) renderUpdateState(info.updateState);
+    }
+  }
+
+  ipcRenderer.on('update-status', (_e, st) => renderUpdateState(st));
+
+  const btnOpenData = document.getElementById('btn-open-data-dir');
+  if (btnOpenData) btnOpenData.onclick = () => ipcRenderer.send('open-folder', 'data');
+
+  const btnCheckUpd = document.getElementById('btn-check-update');
+  if (btnCheckUpd) btnCheckUpd.onclick = () => ipcRenderer.invoke('check-for-updates', { silent: false });
+
+  const btnDlUpd = document.getElementById('btn-update-download');
+  if (btnDlUpd) btnDlUpd.onclick = async () => {
+    const res = await ipcRenderer.invoke('download-update');
+    if (res && !res.ok && res.fallbackUrl) ipcRenderer.send('open-releases-page', res.fallbackUrl);
+  };
+
+  const btnInstallUpd = document.getElementById('btn-update-install');
+  if (btnInstallUpd) btnInstallUpd.onclick = () => ipcRenderer.invoke('install-update');
+
+  const btnOpenUpd = document.getElementById('btn-update-open');
+  if (btnOpenUpd) btnOpenUpd.onclick = () => ipcRenderer.send('open-releases-page', latestReleaseUrl);
+
+  const btnDismissUpd = document.getElementById('btn-update-dismiss');
+  if (btnDismissUpd) btnDismissUpd.onclick = () => document.getElementById('update-banner').classList.remove('show');
+
+  initAppInfo();
   loadBrandSwitcher();
   checkServer(); refreshStatus(); loadGmState(); loadVtime(); refreshRecStatus();
   setInterval(() => { checkServer(); }, 5000);

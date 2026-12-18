@@ -13,15 +13,35 @@
 
 const fs = require('fs');
 const path = require('path');
+const { bundlePath, dataPath, isIsolatedDataDir } = require('./data-paths');
 
-const BRANDS_FILE = path.join(__dirname, 'brands.json');
+const BUNDLE_BRANDS_FILE = bundlePath('brands.json');
+const BRANDS_FILE = dataPath('brands.json');
 
 let _cache = null;
 
 function loadBrands() {
   try {
-    const raw = fs.readFileSync(BRANDS_FILE, 'utf8');
-    _cache = JSON.parse(raw);
+    const bundleRaw = fs.existsSync(BUNDLE_BRANDS_FILE)
+      ? JSON.parse(fs.readFileSync(BUNDLE_BRANDS_FILE, 'utf8'))
+      : { current: 'trainer', brands: {} };
+    if (fs.existsSync(BRANDS_FILE)) {
+      const userRaw = JSON.parse(fs.readFileSync(BRANDS_FILE, 'utf8'));
+      if (isIsolatedDataDir()) {
+        // 打包安装版：品牌元数据始终随新版本升级，仅保留用户上次选中的 current
+        const merged = {
+          current: (userRaw && userRaw.current && bundleRaw.brands && bundleRaw.brands[userRaw.current])
+            ? userRaw.current
+            : bundleRaw.current,
+          brands: bundleRaw.brands || userRaw.brands || {},
+        };
+        _cache = merged;
+        return _cache;
+      }
+      _cache = userRaw;
+      return _cache;
+    }
+    _cache = bundleRaw;
     return _cache;
   } catch (e) {
     console.error('[brand-config] 加载 brands.json 失败:', e.message);
@@ -31,6 +51,8 @@ function loadBrands() {
 }
 
 function saveBrands(data) {
+  const dir = path.dirname(BRANDS_FILE);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(BRANDS_FILE, JSON.stringify(data, null, 2));
   _cache = data;
 }

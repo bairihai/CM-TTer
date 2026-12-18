@@ -154,9 +154,10 @@ let qualifierMatchState = null;
 
 // ==================== 常量与默认路线/关卡数据 ====================
 
-const SAVE_PATH = path.join(__dirname, 'save-tob.json');
-const QUESTION_BANK_PATH = path.join(__dirname, 'rules-tob', 'question-bank.json');
-const LOCAL_BANK_PATH = path.join(__dirname, 'rules-tob', 'local-bank.json');
+const { bundlePath, dataPath, resolveLocalBankPath } = require('./data-paths');
+const SAVE_PATH = dataPath('save-tob.json');
+const QUESTION_BANK_PATH = bundlePath('rules-tob', 'question-bank.json');
+const LOCAL_BANK_PATH = resolveLocalBankPath('rules-tob');
 
 const TOB_LINES = [
   {

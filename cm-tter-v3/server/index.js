@@ -29,6 +29,7 @@ const proxy = require('./proxy');
 const recorder = require('./recorder');
 const monopolyServer = require('./monopoly-server');
 const monopolyIcons = require('./monopoly-icons');
+const { bundlePath, dataPath } = require('./data-paths');
 
 // 当前品牌（启动时从 brands.json 读取，运行时可切换）
 let currentBrand = brandConfig.getCurrentBrand();
@@ -50,7 +51,7 @@ if (!currentBrand) {
 
 // ---------------- 缓存层 ----------------
 // 按品牌切换目录（trainer 用 cache/，tob 用 cache-tob/）
-let CACHE_DIR = path.join(__dirname, currentBrand.cacheDir);
+let CACHE_DIR = dataPath(currentBrand.cacheDir);
 if (!fs.existsSync(CACHE_DIR)) fs.mkdirSync(CACHE_DIR, { recursive: true });
 
 // 当前品牌对应的 game-server 模块（按品牌动态加载）
@@ -69,7 +70,7 @@ function switchBrand(id) {
   const result = brandConfig.setCurrentBrand(id);
   if (!result.ok) return result;
   currentBrand = brandConfig.getCurrentBrand();
-  CACHE_DIR = path.join(__dirname, currentBrand.cacheDir);
+  CACHE_DIR = dataPath(currentBrand.cacheDir);
   if (!fs.existsSync(CACHE_DIR)) fs.mkdirSync(CACHE_DIR, { recursive: true });
   gameServer = loadGameServer(currentBrand);
   if (typeof staticRouter.setBrandConfig === 'function') {
@@ -297,12 +298,14 @@ function isGameApiRequest(origUrl) {
 
 // ----- API mock 规则（轻量实现，避免多文件依赖） -----
 // 按品牌读取 rules 目录：trainer 用 rules/，tob 用 rules-tob/
-let RULES_PATH = path.join(__dirname, currentBrand.rulesDir, 'api-rules.json');
+let RULES_PATH = bundlePath(currentBrand.rulesDir, 'api-rules.json');
 let _rules = [];
 
 function loadRules() {
-  // 重新构造路径（切换品牌后 currentBrand.rulesDir 会更新）
-  RULES_PATH = path.join(__dirname, currentBrand.rulesDir, 'api-rules.json');
+  // 优先读取用户数据目录中录制生成的规则，否则回退内置只读规则
+  const userRulesPath = dataPath(currentBrand.rulesDir, 'api-rules.json');
+  const bundleRulesPath = bundlePath(currentBrand.rulesDir, 'api-rules.json');
+  RULES_PATH = fs.existsSync(userRulesPath) ? userRulesPath : bundleRulesPath;
   try {
     const raw = JSON.parse(fs.readFileSync(RULES_PATH, 'utf8'));
     _rules = Array.isArray(raw) ? raw : [];

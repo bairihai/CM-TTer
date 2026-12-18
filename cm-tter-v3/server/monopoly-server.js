@@ -16,8 +16,9 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const sharedWallet = require('./shared-wallet');
+const { dataPath } = require('./data-paths');
 
-const SAVE_PATH = path.join(__dirname, 'save-monopoly.json');
+const SAVE_PATH = dataPath('save-monopoly.json');
 const CHESS_CDN = 'https://codemaster-teaching-material.codemao.cn/animation/spine/chess/';
 
 // 官服 23 种真实道具目录（对应 trainer item.json ID）

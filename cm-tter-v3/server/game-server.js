@@ -21,15 +21,16 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const sharedWallet = require('./shared-wallet');
+const { bundlePath, dataPath, resolveLocalBankPath } = require('./data-paths');
 
 // ==================== 加载静态游戏数据 ====================
 
-const RULES_DIR = path.join(__dirname, 'rules');
+const RULES_DIR = bundlePath('rules');
 const GAME_DATA_PATH = path.join(RULES_DIR, 'game-data.json');
 const ROSTER_PATH = path.join(RULES_DIR, 'elf-roster.json');
 const QUESTION_BANK_PATH = path.join(RULES_DIR, 'question-bank.json');
-const LOCAL_BANK_PATH = path.join(RULES_DIR, 'local-bank.json');
-const SAVE_PATH = path.join(__dirname, 'save.json');
+const LOCAL_BANK_PATH = resolveLocalBankPath('rules');
+const SAVE_PATH = dataPath('save.json');
 
 let gameData = {
   expTable: [],

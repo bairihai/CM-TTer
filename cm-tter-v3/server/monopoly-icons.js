@@ -11,8 +11,9 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const https = require('https');
+const { dataPath } = require('./data-paths');
 
-const ICON_CACHE_DIR = path.join(__dirname, 'cache', 'monopoly-icons');
+const ICON_CACHE_DIR = dataPath('cache', 'monopoly-icons');
 
 const ATLAS_SOURCES = {
   blocks: 'https://static-games.codemao.cn/trainer/pc/res/raw-assets/17/1757067d7.2b0e5.png',

@@ -14,23 +14,55 @@ const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const path = require('path');
 const net = require('net');
 const fs = require('fs');
-const { createServer } = require('./server');
-const brandConfig = require('./server/brand-config');
+const { createUpdater, isPortableRuntime, RELEASES_URL } = require('./updater');
 
 const LOCAL_HOST = '127.0.0.1';
 const LOCAL_PORT = 28553;
 
-const APP_DATA_DIR = path.join(__dirname, '.electron-data');
-try { require('fs').mkdirSync(APP_DATA_DIR, { recursive: true }); } catch(e) {}
-app.setPath('userData', APP_DATA_DIR);
+// 单实例锁：重复双击快捷方式时聚焦现有窗口，防止端口冲突
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+}
 
-// 应用图标（readme/icon.png）
-const ICON_PATH = path.join(__dirname, '..', 'readme', 'icon.png');
+// 必须在 require('./server') 之前确定可写数据目录：
+//   - 安装版（NSIS）: %APPDATA%\CM-TTer\data（升级版本时存档与缓存完整保留）
+//   - 便携绿色版    : <exe同级>\CM-TTer-Data（可随身拷贝带走）
+//   - 源码开发模式  : 维持原 .electron-data 与 server/ 目录
+const IS_PORTABLE = isPortableRuntime(app);
+let USER_DATA_ROOT;
+if (app.isPackaged) {
+  if (IS_PORTABLE) {
+    const portableBase = process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(app.getPath('exe'));
+    USER_DATA_ROOT = path.join(portableBase, 'CM-TTer-Data');
+    app.setPath('userData', path.join(USER_DATA_ROOT, 'electron-profile'));
+    process.env.CMTTER_DATA_DIR = path.join(USER_DATA_ROOT, 'server-data');
+  } else {
+    USER_DATA_ROOT = app.getPath('userData');
+    process.env.CMTTER_DATA_DIR = path.join(USER_DATA_ROOT, 'data');
+  }
+  try { fs.mkdirSync(process.env.CMTTER_DATA_DIR, { recursive: true }); } catch (e) {}
+} else {
+  const APP_DATA_DIR = path.join(__dirname, '.electron-data');
+  try { fs.mkdirSync(APP_DATA_DIR, { recursive: true }); } catch (e) {}
+  app.setPath('userData', APP_DATA_DIR);
+  USER_DATA_ROOT = path.join(__dirname, 'server');
+}
+
+const { createServer } = require('./server');
+const brandConfig = require('./server/brand-config');
+const dataPaths = require('./server/data-paths');
+
+// 应用图标（优先打包内置的 build/icon.png，开发模式回退 readme/icon.png）
+const ICON_PATH = fs.existsSync(path.join(__dirname, 'build', 'icon.png'))
+  ? path.join(__dirname, 'build', 'icon.png')
+  : path.join(__dirname, '..', 'readme', 'icon.png');
 
 let mainWindow = null;
 let gameWindow = null;
 let monopolyWindow = null;
 let localServer = null;
+let updater = null;
 
 // 当前品牌（启动时从 brands.json 读取，运行时可通过 set-brand IPC 切换）
 let currentBrand = brandConfig.getCurrentBrand();
@@ -705,18 +737,79 @@ ipcMain.on('open-official-monopoly', () => {
   monopolyWindow.on('closed', () => { monopolyWindow = null; });
 });
 
-// 打开文件资源管理器
+// 解析 README.md 路径（打包版优先 resources/README.md）
+function resolveReadmePath() {
+  const candidates = [
+    path.join(process.resourcesPath || '', 'README.md'),
+    path.join(__dirname, 'README.md'),
+    path.join(__dirname, '..', 'README.md'),
+  ];
+  for (const p of candidates) {
+    if (p && fs.existsSync(p)) return p;
+  }
+  return path.join(__dirname, '..', 'README.md');
+}
+
+// 打开文件资源管理器（打包版自动定位到真实可写数据/存档/缓存目录）
 ipcMain.on('open-folder', (_e, folderName) => {
-  const target = folderName === 'server' ? path.join(__dirname, 'server')
-    : folderName === 'rules' ? path.join(__dirname, 'server', 'rules')
-    : folderName === 'cache' ? path.join(__dirname, 'server', 'cache')
-    : path.join(__dirname);
+  const dataDir = dataPaths.getDataDir();
+  const brand = brandConfig.getCurrentBrand();
+  const cacheSub = (brand && brand.cacheDir) || 'cache';
+  const rulesSub = (brand && brand.rulesDir) || 'rules';
+  let target;
+  if (folderName === 'data' || folderName === 'server') {
+    target = dataDir;
+  } else if (folderName === 'rules') {
+    target = dataPaths.isIsolatedDataDir()
+      ? dataPaths.dataPath(rulesSub)
+      : path.join(__dirname, 'server', rulesSub);
+  } else if (folderName === 'cache') {
+    target = dataPaths.dataPath(cacheSub);
+  } else {
+    target = dataPaths.isIsolatedDataDir() ? dataDir : path.join(__dirname);
+  }
+  try {
+    if (!fs.existsSync(target)) fs.mkdirSync(target, { recursive: true });
+  } catch (e) {}
   shell.openPath(target);
+});
+
+// 应用元信息（版本号、运行模式、数据目录、更新状态）
+ipcMain.handle('get-app-info', () => ({
+  version: app.getVersion(),
+  isPackaged: app.isPackaged,
+  isPortable: IS_PORTABLE,
+  dataDir: dataPaths.getDataDir(),
+  releasesUrl: RELEASES_URL,
+  updateState: updater ? updater.getState() : null,
+}));
+
+// 现代自动更新 IPC
+ipcMain.handle('check-for-updates', async (_e, opts) => {
+  if (!updater) return { status: 'error', message: '更新模块未就绪' };
+  return await updater.checkForUpdates(opts || { silent: false });
+});
+
+ipcMain.handle('download-update', async () => {
+  if (!updater) return { ok: false, fallbackUrl: RELEASES_URL };
+  return await updater.downloadUpdate();
+});
+
+ipcMain.handle('install-update', async () => {
+  if (!updater) return { ok: false, error: '更新模块未就绪' };
+  return await updater.quitAndInstall();
+});
+
+ipcMain.on('open-releases-page', (_e, targetUrl) => {
+  const safeUrl = (typeof targetUrl === 'string' && targetUrl.startsWith('https://github.com/'))
+    ? targetUrl
+    : RELEASES_URL;
+  shell.openExternal(safeUrl);
 });
 
 // 读取项目根目录的 README.md 内容（用于在面板内快速查看）
 ipcMain.handle('get-readme', async () => {
-  const readmePath = path.join(__dirname, '..', 'README.md');
+  const readmePath = resolveReadmePath();
   try {
     const content = fs.readFileSync(readmePath, 'utf8');
     return { ok: true, content, path: readmePath };
@@ -727,13 +820,33 @@ ipcMain.handle('get-readme', async () => {
 
 // 在系统文件管理器中高亮显示 README.md
 ipcMain.on('show-readme-in-folder', () => {
-  const readmePath = path.join(__dirname, '..', 'README.md');
+  const readmePath = resolveReadmePath();
   shell.showItemInFolder(readmePath);
 });
 
 // --- 启动 ---
 
+app.on('second-instance', () => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+  }
+});
+
 app.whenReady().then(async () => {
+  if (!gotSingleInstanceLock) return;
+
+  // 初始化现代自动更新器
+  updater = createUpdater({
+    app,
+    getMainWindow: () => mainWindow,
+    beforeInstall: async () => {
+      if (gameWindow && !gameWindow.isDestroyed()) gameWindow.destroy();
+      if (monopolyWindow && !monopolyWindow.isDestroyed()) monopolyWindow.destroy();
+      await stopLocalServer();
+    },
+  });
+
   // 随主程序自动启动私服，避免用户每次都需手动点"启动私服"
   // 若启动失败（如端口被 standalone.js 占用），createMainWindow 内的 TCP 探测会兼容此情况
   try {
@@ -743,6 +856,11 @@ app.whenReady().then(async () => {
     console.log('[main] private server auto-start failed (will probe existing):', e.message);
   }
   createMainWindow();
+
+  // 启动 4 秒后静默检查一次更新（仅当存在新版本时在面板温和提示）
+  setTimeout(() => {
+    if (updater) updater.checkForUpdates({ silent: true }).catch(() => {});
+  }, 4000);
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createMainWindow();

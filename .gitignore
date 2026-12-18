@@ -1,5 +1,7 @@
 # 依赖与构建产物
 node_modules/
+cm-tter-v3/dist/
+cm-tter-v3/out/
 dev-user-data/
 .uploads/
 .trae/

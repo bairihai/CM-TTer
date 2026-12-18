@@ -1,20 +1,106 @@
 {
   "name": "cm-tter-v3",
-  "version": "3.1.1",
+  "version": "3.2.0",
   "description": "CM-TTer — 源码精灵 & 通天塔 本地开源私服与离线客户端",
+  "author": "bairihai",
+  "homepage": "https://bairihai.github.io/CM-TTer/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bairihai/CM-TTer.git"
+  },
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "start:server": "node standalone.js",
-    "test": "node test/e2e.test.js"
-  },
-  "devDependencies": {
-    "electron": "25.9.8"
+    "test": "node test/e2e.test.js && node test/data-isolation.test.js",
+    "dist:win": "node scripts/build-release.js"
   },
   "keywords": [
     "codemao",
     "offline",
     "private-server"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "25.9.8",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.bairihai.cmtter",
+    "productName": "CM-TTer",
+    "copyright": "Copyright © 2025-2026 bairihai",
+    "asar": true,
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "updater.js",
+      "standalone.js",
+      "panel.html",
+      "offline.html",
+      "package.json",
+      "build/icon.png",
+      "server/*.js",
+      "server/monopoly.html",
+      "server/private-panel.html",
+      "server/brands.json",
+      "server/rules/game-data.json",
+      "server/rules/elf-roster.json",
+      "server/rules/question-bank.json",
+      "server/rules/api-rules.json",
+      "server/rules-tob/question-bank.json",
+      "server/rules-tob/tower-website-archive.json",
+      "server/rules-tob/api-rules.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../README.md",
+        "to": "README.md"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "CM-TTer-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "CM-TTer",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "installerLanguages": [
+        "zh_CN",
+        "en_US"
+      ],
+      "language": "2052"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "bairihai",
+        "repo": "CM-TTer",
+        "releaseType": "release"
+      }
+    ]
+  }
 }

@@ -12,8 +12,9 @@
 
 const fs = require('fs');
 const path = require('path');
+const { dataPath } = require('./data-paths');
 
-const WALLET_PATH = path.join(__dirname, 'shared-wallet.json');
+const WALLET_PATH = dataPath('shared-wallet.json');
 const DEFAULT_EGG_IDS = [201, 202, 203, 205];
 const DEFAULT_DICE = 3;
 

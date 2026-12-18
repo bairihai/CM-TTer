@@ -1,9 +1,9 @@
 # CM-TTer（源码精灵 & 通天塔 本地私服）
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/version-3.1.1-f5b942)](https://github.com/bairihai/CM-TTer/releases/tag/v3.1.1)
-[![Platform](https://img.shields.io/badge/platform-Electron%2025.9.8-blue)](https://www.electronjs.org/)
-[![Node](https://img.shields.io/badge/node-%E5%8E%9F%E7%94%9F%20http-brightgreen)](https://nodejs.org/)
+[![Release](https://img.shields.io/badge/release-v3.2.0-f5b942)](https://github.com/bairihai/CM-TTer/releases/latest)
+[![Platform](https://img.shields.io/badge/Windows-Setup%20%7C%20Portable-0078d4)](https://github.com/bairihai/CM-TTer/releases/latest)
+[![Auto Update](https://img.shields.io/badge/auto--update-GitHub%20Releases-2ea44f)](https://github.com/bairihai/CM-TTer/releases/latest)
 [![🌐 项目官网](https://img.shields.io/badge/%F0%9F%8C%90%20%E9%A1%B9%E7%9B%AE%E5%AE%98%E7%BD%91-f5b942?style=flat-square)](https://bairihai.github.io/CM-TTer/)
 
 编程猫 **「源码精灵（Trainer）」** 与 **「通天塔（ToB）」** 的双品牌本地开源私服 / 离线客户端。基于 Electron + Node.js 原生 `http` 模块（服务端零第三方依赖），在本地监听 `127.0.0.1:28553` 接管游戏全部网络请求：核心玩法 API 由内置私服状态机完整驱动并自动持久化到本地存档，静态资源首次访问自动落盘缓存供离线复用，配合虚拟时间绕过防沉迷限制。
@@ -11,27 +11,27 @@
 > 默认测试档案昵称「彪悍勇猛白日海」——不含任何真实个人账号、Token 或抓包私密信息，开箱即玩。
 
 <p align="center">
-  <img src="https://github.com/bairihai/CM-TTer/releases/download/v3.1.1/cm-tter-v3.1.1-trainer-mail.png" alt="源码精灵主界面与官服1:1欢迎邮件弹窗" width="100%" />
+  <img src="https://raw.githubusercontent.com/bairihai/CM-TTer/assets/screenshots/trainer-mail.png" alt="源码精灵主界面与官服1:1欢迎邮件弹窗" width="100%" />
 </p>
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="https://github.com/bairihai/CM-TTer/releases/download/v3.1.1/cm-tter-v3.1.1-monopoly-official.png" alt="源码大富翁 51 格官服原版棋盘" /><br />
+      <img src="https://raw.githubusercontent.com/bairihai/CM-TTer/assets/screenshots/monopoly-official.png" alt="源码大富翁 51 格官服原版棋盘" /><br />
       <sub><b>源码大富翁 · 51 格官服原版棋盘</b>（实时同步背包与培养器）</sub>
     </td>
     <td width="50%" align="center">
-      <img src="https://github.com/bairihai/CM-TTer/releases/download/v3.1.1/cm-tter-v3.1.1-tob-lobby.png" alt="通天塔（ToB）私服大厅" /><br />
+      <img src="https://raw.githubusercontent.com/bairihai/CM-TTer/assets/screenshots/tob-lobby.png" alt="通天塔（ToB）私服大厅" /><br />
       <sub><b>通天塔（ToB）私服大厅</b>（共享钱包 + 本地 Python 判题）</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="https://github.com/bairihai/CM-TTer/releases/download/v3.1.1/cm-tter-v3.1.1-tower-website.png" alt="通天塔官网离线复活" /><br />
+      <img src="https://raw.githubusercontent.com/bairihai/CM-TTer/assets/screenshots/tower-website.png" alt="通天塔官网离线复活" /><br />
       <sub><b>通天塔官网（/tower/#/home）离线复活</b></sub>
     </td>
     <td width="50%" align="center">
-      <img src="https://github.com/bairihai/CM-TTer/releases/download/v3.1.1/cm-tter-v3.1.1-control-panel.png" alt="控制面板与 GM 工具" /><br />
+      <img src="https://raw.githubusercontent.com/bairihai/CM-TTer/assets/screenshots/control-panel.png" alt="控制面板与 GM 工具" /><br />
       <sub><b>纯 HTTP 独立运行模式控制面板 & GM 工具</b></sub>
     </td>
   </tr>
@@ -89,16 +89,24 @@ CM-TTer/
 │   └── index.html                   # 单文件零依赖项目官网（GitHub Pages）
 ├── readme/
 │   └── icon.png                     # 应用图标
-└── cm-tter-v3/                      # 核心应用（Electron + 本地私服）
-    ├── main.js                      # Electron 主进程与双通道拦截
+└── cm-tter-v3/                      # 核心应用（Electron + 本地私服 + 安装构建）
+    ├── main.js                      # Electron 主进程、单实例锁与双通道拦截
     ├── preload.js                   # 虚拟时间防沉迷注入
-    ├── panel.html                   # 控制面板与结构化 GM UI
+    ├── updater.js                   # 现代自动更新器（electron-updater + GitHub Releases）
+    ├── panel.html                   # 控制面板、更新提示条与结构化 GM UI
     ├── offline.html                 # 私服未运行提示页
     ├── standalone.js                # 独立 HTTP 服务器入口（无 Electron）
-    ├── package.json
+    ├── package.json                 # electron-builder NSIS 安装包与自动更新配置
+    ├── build/
+    │   ├── icon.ico                 # 多尺寸 Windows 应用与安装向导图标
+    │   └── icon.png                 # 512x512 高清图标
+    ├── scripts/
+    │   └── build-release.js         # 一键构建 Setup.exe + 便携 zip + SHA256SUMS
     ├── test/
-    │   └── e2e.test.js              # 双品牌端到端全链路自动化测试
+    │   ├── e2e.test.js              # 双品牌端到端全链路自动化测试
+    │   └── data-isolation.test.js   # 打包安装模式数据目录隔离自动化测试
     └── server/
+        ├── data-paths.js            # 只读程序资源与可写用户数据目录隔离层
         ├── index.js                 # 请求路由与缓存/代理决策中心
         ├── game-server.js           # 源码精灵完整私服状态机
         ├── game-server-tob.js       # 通天塔私服、排位赛、官网兜底与 Python 沙箱判题
@@ -126,12 +134,27 @@ CM-TTer/
 
 ## 快速上手
 
-### 环境要求
+### 方式一：直接下载安装包（推荐 · 开箱即玩、支持自动更新）
+
+前往 **[GitHub Releases 最新版本](https://github.com/bairihai/CM-TTer/releases/latest)** 下载：
+
+| 发行包 | 适用场景 | 数据与更新特性 |
+|---|---|---|
+| **`CM-TTer-Setup-x.y.z.exe`**（推荐） | 标准 Windows 安装程序（向导可选路径、自动建桌面/开始菜单快捷方式，无需管理员权限） | 内置 **自动检查/下载/重启更新**；玩家存档与离线缓存独立存放于 `%APPDATA%\CM-TTer\data\`，升级或重装**绝不丢档** |
+| **`CM-TTer-x.y.z-win-x64-portable.zip`** | 免安装便携绿色版，解压双击 `CM-TTer.exe` 即可运行 | 自带 `portable.flag`，存档与缓存自动保存在同级 `CM-TTer-Data\` 目录，可拷贝至 U 盘随身带走 |
+
+> 启动程序后内置私服（`127.0.0.1:28553`）自动就绪，直接点 **「打开游戏（私服模式）」** 即可游玩；首次访问的静态资源会自动缓存在本地，后续即可离线畅玩。面板顶部支持随时点击 **「🔄 检查更新」** 或 **「📂 数据目录」**。
+
+---
+
+### 方式二：从源码运行（开发者）
+
+#### 环境要求
 
 - Node.js 16+ 与 npm
 - （可选）本机安装 Python 3 可解锁通天塔操作题真实本地判题
 
-### 启动桌面客户端（推荐）
+#### 启动桌面客户端
 
 ```bash
 git clone https://github.com/bairihai/CM-TTer.git
@@ -140,10 +163,13 @@ npm install
 npm start
 ```
 
-启动后：
-1. 自动弹出控制面板（可切换「源码精灵」或「通天塔」品牌）；
-2. 点击 **「启动私服」**（监听 `127.0.0.1:28553`）；
-3. 点击 **「打开游戏（私服模式）」** 即可游玩；首次联机访问的静态资源会自动落盘至本地缓存，之后可完全离线运行。
+#### 构建 Windows 安装程序与便携包
+
+```bash
+cd CM-TTer/cm-tter-v3
+npm run dist:win
+# 产物输出至 cm-tter-v3/dist/：Setup.exe、.blockmap、latest.yml、portable.zip、SHA256SUMS.txt
+```
 
 ### 独立运行本地服务器（无需 Electron）
 

@@ -14,8 +14,9 @@
 const fs = require('fs');
 const path = require('path');
 const url = require('url');
+const { dataPath } = require('./data-paths');
 
-const RULES_DIR = path.join(__dirname, 'rules');
+const RULES_DIR = dataPath('rules');
 const RULES_PATH = path.join(RULES_DIR, 'api-rules.json');
 const CONTRACTS_PATH = path.join(RULES_DIR, 'api-contracts.json');
 const SESSION_PATH = path.join(RULES_DIR, 'recording-session.json');
